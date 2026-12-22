@@ -25,3 +25,56 @@ subscriptions:
     stage: A
     diff_threshold_pct: 15
   keyword_recall_mode: or
+  intent_profiles:
+    - tag: token-accel
+      description: 在视频生成的蒸馏中提高模型效果
+      enabled: true
+      paper_sources:
+        - arxiv
+      keywords:
+        - keyword: token compression
+          keyword_cn: token压缩
+          query: token compression methods for efficient language model inference
+        - keyword: video generation
+          keyword_cn: 视频生成
+          query: research papers on video generation models and methods
+        - keyword: quality preservation
+          keyword_cn: 质量保持
+          query: quality preservation strategies in accelerated video generation distillation
+      intent_queries:
+        - query: How can token compression accelerate large language model inference while preserving accuracy?
+          query_cn: token压缩如何在保持准确性的同时加速大语言模型推理？
+          enabled: true
+          source: manual
+          note: ''
+        - query: Efficient inference methods that reduce token or key value cache overhead in transformer models.
+          query_cn: 减少Transformer模型中token或键值缓存开销的高效推理方法。
+          enabled: true
+          source: manual
+          note: ''
+        - query: Techniques for preserving visual fidelity when accelerating distilled video generation models.
+          query_cn: 在加速蒸馏视频生成模型时保持视觉保真度的技术。
+          enabled: true
+          source: manual
+          note: ''
+        - query: Approaches to reduce token computation in video generation without degrading output quality.
+          query_cn: 在不降低输出质量的前提下减少视频生成中词元计算量的方法。
+          enabled: true
+          source: manual
+          note: ''
+      updated_at: '2026-12-22T10:29:11.079Z'
+source_backends:
+  arxiv:
+    papers_table: arxiv_papers
+    use_vector_rpc: true
+    vector_rpc: match_arxiv_papers
+    vector_rpc_exact: match_arxiv_papers_exact
+    use_bm25_rpc: true
+    bm25_rpc: match_arxiv_papers_bm25
+    sync_table: arxiv_sync_status
+    sync_success_value: success
+    schema: public
+    kind: supabase
+    enabled: true
+    url: https://lyucdwgefyfbmaiopjbk.supabase.co
+    anon_key: sb_publishable_lX-oi64Uxyd7SIVv3_w2Uw_MTOojeKq
