@@ -1,0 +1,46 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-xie-fluxmem-adaptive-hierarchical-memory-for-streaming-video-understanding-cvpr-2026-paper/fig-001.webp",
+      "caption": "",
+      "page": 1,
+      "index": 1,
+      "width": 3897,
+      "height": 1414
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-xie-fluxmem-adaptive-hierarchical-memory-for-streaming-video-understanding-cvpr-2026-paper/fig-002.webp",
+      "caption": "",
+      "page": 4,
+      "index": 2,
+      "width": 4000,
+      "height": 1803
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-xie-fluxmem-adaptive-hierarchical-memory-for-streaming-video-understanding-cvpr-2026-paper/fig-003.webp",
+      "caption": "",
+      "page": 7,
+      "index": 3,
+      "width": 2400,
+      "height": 2400
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-xie-fluxmem-adaptive-hierarchical-memory-for-streaming-video-understanding-cvpr-2026-paper/fig-004.webp",
+      "caption": "",
+      "page": 7,
+      "index": 4,
+      "width": 2400,
+      "height": 2400
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-xie-fluxmem-adaptive-hierarchical-memory-for-streaming-video-understanding-cvpr-2026-paper/fig-005.webp",
+      "caption": "",
+      "page": 7,
+      "index": 5,
+      "width": 2400,
+      "height": 2400
+    }
+  ]
+}

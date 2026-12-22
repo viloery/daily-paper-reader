@@ -1,0 +1,271 @@
+Title: Flowception: Temporally Expansive Flow Matching for Video Generation
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Ifriqi_Flowception_Temporally_Expansive_Flow_Matching_for_Video_Generation_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:48:29 GMT
+
+Number of Pages: 11
+
+Markdown Content:
+# Flowception: Temporally Expansive Flow Matching for Video Generation 
+
+## Tariq Berrada Ifriqi 1,2 John Nguyen 1 Karteek Alahari 2 Jakob Verbeek 1 Ricky T. Q. Chen 11FAIR at Meta 2Univ. Grenoble Alpes, Inria, CNRS, Grenoble INP, LJK t = 0.00 t = 0.88 t = 0.55 t = 0.88 t = 0.78 t = 0.92 t = 0.95 t = 0.40                           
+
+> t = 0.00 t = 0.88 t = 0.58 t = 0.07 t = 0.28 t = 0.85 t = 0.89 t = 0.00
+> t = 0.00 t = 0.16 t = 0.28 t = 0.08 t = 0.06 t = 0.64 t = 0.00 t = 0.00
+> t = 0.00 t = 0.36 t = 0.60 t = 0.56 t = 0.41 t = 0.00 t = 0.21 t = 0.00
+> 0.0 0.2 0.4 0.6 0.8
+> tins ∈ [0, 1]
+> T2V T2V I2V Interpolation
+
+Figure 1. Example generations for Flowception under different modalities. Context frames marked by dashed boundaries. Flowception enables variable-length non-autoregressive generation by learning to both denoise and insert frames in any order as sampling progresses. 
+
+## Abstract 
+
+We present Flowception, a novel non-autoregressive and variable-length video generation framework. Flowception learns a probability path that interleaves discrete frame in-sertions with continuous frame denoising. Compared to au-toregressive methods, Flowception alleviates error accumu-lation/drift as the frame insertion mechanism during sam-pling serves as an efficient compression mechanism to han-dle long-term context. Compared to full-sequence flows, our method reduces FLOPs for training three-fold, while also being more amenable to local attention variants, and allowing to learn the length of videos jointly with their con-tent. Quantitative experimental results show improved FVD and VBench metrics over autoregressive and full-sequence baselines, which is further validated with qualitative re-sults. Finally, by learning to insert and denoise frames in a sequence, Flowception seamlessly integrates different tasks such as image-to-video generation and video interpolation. 
+
+## 1. Introduction 
+
+Recent advances in diffusion and flow-matching have un-locked high-fidelity image generation [11, 20] and are rapidly migrating to video. Current video generation mod-els typically adopt one of two paradigms: full-sequence 
+
+generation denoises all frames jointly with full attention [13, 36, 43], while temporal autoregressive (AR) genera-tion produces frames (or blocks of frames) sequentially in a left-to-right order [4, 32]. Full-sequence models benefit from bidirectional attention, enabling the model to correct errors during denoising and achieving superior generation quality. However, parallel denoising of the entire sequence prevents real-time streaming, as frames cannot be returned until fully denoised. Moreover, full-sequence models use a fixed generation length and incur a quadratic attention cost in the number of frames, limiting long-term generation. In contrast, AR methods enable streaming generation This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 16185 flow insert             
+
+> Bidirectional Transformer
+> 0.8 0.0 0.3 0.7 Figure 2. Flowception sampling. At each iteration, the model predicts, for each frame i, a velocity field and an insertion rate
+> λi. Velocities are used to denoise frames while the insertion rates define the probability to insert a new frame to the right of existing ones. The model uses per-frame time values, set to ti= 0 when they are inserted, and reaching ti= 1 when they are fully denoised.
+
+by making each frame immutable once generated, allow-ing immediate display to users while subsequent frames at-tend to prior outputs. However, these AR approaches suffer from critical exposure bias [2, 41]: training uses ground-truth frames as context, while inference conditions on the model’s own imperfect generations. This train-test mis-match prevents the model from learning to recover from its mistakes, causing minor artifacts to cascade as errors accumulate across frames, rapidly degrading video qual-ity. Moreover, to enable KV caching, without which sam-pling from AR models becomes prohibitively expensive, AR methods typically use a causal attention mask which limits the expressiveness of the models. These trade-offs hinder long-term and efficient video synthesis. In this work, we address the error accumulation and the limiting causal attention pattern of AR methods, while also avoiding the fixed-length generation requirement and re-ducing the computational cost of full-sequence models. To this end, we introduce Flowception , a variable-length, non-autoregressive video generation framework that interleaves two processes throughout sampling: (i) continuous flow matching denoising of existing frames, and (ii) stochastic discrete insertion of frames in between existing ones. Be-cause the model flexibly determines the insertion locations, the same model naturally performs text-to-video, image-to-video, video-to-video, video interpolation, and scene com-pletion by toggling which conditioning input frames are ac-tive (allow insertions to their right) or passive (no inser-tions). See Figure 1 for an illustration of image-to-video and video interpolation results generated by our model. Concretely, at each timestep the model predicts a ve-locity field over the existing frames and a per-frame in-sertion rate. By sampling based on the insertion rate, a new frame may be inserted and initialized with a sample from a unit Gaussian prior distribution. The new frame is then subsequently denoised in the context of other already instantiated and partially denoised frames. This yields a coupled ODE–jump process over variable-length sequences and supports any-order, any-length generation by design. See Figure 2 for an illustration of the generation process. Beyond a more flexible generative model, our inter-leaved insertion-denoising schedule delivers an efficiency gain, since early in sampling only a small active subset of frames is actively denoised while unrevealed frames are marginalized out. Under a linear frame insertion schedule, the computational cost of the quadratic attention term along the generation trajectory averages to a third of the attention cost incurred by a full-sequence model. Compared to AR with KV caching, Flowception shows comparable sampling cost with more robustness under low NFEs. We conduct extensive experiments with three datasets, Tai-Chi-HD, RealEstate10K and Kinetics 600, and con-sider (text/image)-to-video generation and video interpo-lation tasks. Beyond being a more flexible framework, Flowception leads to comparable or better performance than full-sequence and autoregressive paradigms under the same compute budget, with consistent improvements in terms of FVD and VBench metrics. Our contributions are: 1. We introduce Flowception, a theoretically grounded video generation framework, which couples learned frame insertions with continuous flow matching in a unified model. 2. We show how Flowception can solve different tasks by conditioning on any set of frames, based on their relative order alone. 3. We present an efficiency analysis showing an average of 
+
+3× FLOPs reduction during training, and 1.5× during sampling, w.r.t. full-sequence model. 4. We present extensive experimental results improving over full-sequence and autoregressive approaches on multiple datasets. 
+
+## 2. Related work 
+
+Diffusion & Flows. Diffusion [10, 16, 31, 33] and flow models [11, 22, 23] are a class of generative models that operate by learning to model the infinitesimal transitions of the probability path going from source (noise distribution) to target (data manifold). They are considered state-of-the-art generative modeling tools for modalities ranging from images [8, 11, 27, 29], audio [21, 37], and video [19, 28]. These models generate data by starting with a simple prior such as a unit Gaussian, and iteratively refining samples to recover samples from the data distribution model. The sim-ple training recipe underlying these models proved very ef-fective through scalability and stable training [3]. 
+
+Video generation. The success achieved by scaling text-16186 to-image models [11, 20, 27] paved the way towards ap-plying the same paradigms to video generation. Such works fall broadly into two categories. The first line of work [26, 36, 43] follows the full-sequence paradigm where the video is treated as one large tensor and all frames are denoised simultaneously. However, this results in pro-hibitively large attention computations, hindering the devel-opment of such methods for long sequences. Another line of work [7, 9] takes an autoregressive ap-proach to iteratively predict the next frame (or block of frames) conditioned on previous frames. This approach is known to have difficulty generating long videos, as sam-pling fixes early frames once they are generated and later frames are conditioned on (imperfectly) generated earlier frames (unlike in training, where conditioning is always based on ground-truth frames), leading to error accumula-tion that harms long-term generation. To resolve this, some methods rely on partial noising of the context [32], but this prevents KV caching, making sampling prohibitively ex-pensive. Even without KV caching, our Flowception re-mains significantly faster than these autoregressive meth-ods due to its interleaved insertion and denoising mecha-nism, whereas autoregressive generation is fundamentally constrained by sequential frame-by-frame generation. Another family of approaches factorizes long video gen-eration into sparse keyframe synthesis followed by video in-terpolation. MovieDreamer [42] first autoregressively pre-dicts a sequence of visual keyframes and then applies an image-to-video model to synthesize short clips around each keyframe, using CLIP features of the anchor frame rather than the last generated frame to mitigate drift across clips. ART-V [39] instead performs frame-wise autoregressive generation in a text-image-to-video (TI2V) setting: each new frame is produced by a diffusion model conditioned on both the input keyframe and the previously generated frames, with a masked diffusion mechanism that selectively reuses information from the given frame to reduce appear-ance drift over long horizons. Several other directions have been explored to reduce complexity. These include the use of highly compressive to-kenizers [1, 13], hierarchical or packed representations that compress remote frames before attending to them [19, 41], and architectural changes that distribute or route atten-tion over multiple context sources [5, 12, 32, 42]. How-ever, these approaches still depend on design choices about which context sources or time ranges to emphasize, rather than fully learning relevance end-to-end. More related to our work, several works explored an autoregressive approach but denoised multiple frames si-multaneously, with later frames being noisier than earlier frames [34, 40]. However, unlike Flowception, these ap-proaches maintain a strict left-to-right frame insertion pat-tern, preventing coordination between remote frames early in the denoising process as Flowception allows. To enable multiple use cases, such as image-to-video and video-to-video, some works [13, 36] concatenate a frame-wise mask to the input of the model, which allows to condi-tion on clean frames at various positions in the video. Simi-larly, Flowception is capable of performing various tasks by conditioning on multiple input frames, and optionally con-straining insertions to be to the right of some of those. 
+
+## 3. Flowception 
+
+We propose Flowception , a natural combination of the con-tinuous Flow Matching [22] and the discrete Edit Flow [14] frameworks, with the goal of flexible video generation where existing frames are simultaneously denoised and new frames are inserted during the generation process. We first describe the parameterization and the generation procedure for this model, then derive a training scheme that adheres to the generation procedure. We will present notation loosely with high-level intuitive explanations; full derivations are in the supplementary material. 
+
+3.1. Setup and model parameterization 
+
+Flowception operates in the space of variable-length se-quences of frames X = S∞ 
+
+> n=0
+
+Rn×H×W ×C , where n de-notes the length of each sequence, and H, W, C are the fixed height, width, and channel dimensions for each frame. We denote ℓ(X) as the length of a sequence X ∈ X .During generation, Flowception transports sequences and time values (X, t ) from an initial noise distribution psrc 
+
+to a data distribution pdata through a continuous-time frame-work . We handle variable length by assigning per-frame time values , collected in a vector t ∈ T = S∞
+
+> n=0
+
+[0 , 1] n, as-sociating each frame to a different noise level. Hence the in-put of a Flowception model is a sequence of frames X ∈ X 
+
+and a vector of per-frame time values t ∈ T , where X and 
+
+t are the same length. To incorporate sequence length changes, we make use of an insertion operation [14]. Given a sequence X ∈ X , an insertion index i, and a noise frame ε ∼ N (0 , I ), we define ins (X, i, ε ) = ( X1, . . . , X i, ε, X i+1 , . . . , X n), (1) where the Xi ∈ RH×W ×C are frames in the sequence. The insertion operation inserts a 0-SNR frame which will then be denoised following the flow matching framework. Frame insertions and flows form the primitive operations that we use during generation. Hence the output of a Flow-ception model with parameters θ has two components at ev-ery position i ∈ { 1, . . . , ℓ (X)}:1. An insertion rate λθi (X, t ) ∈ R≥0, which predicts the number of missing frames. 2. A velocity vθi (X, t ) ∈ RH×W ×C , for denoising the ex-isting frames. 16187 These two components allow the model to simultaneously denoise an existing sequence of frames and interpolate or extend the existing frame sequence. 
+
+3.2. Generation procedure 
+
+We start the generation process by sampling a fixed number of starting frames nstart ,
+
+psrc (X) = Qnstart  
+
+> i=1
+
+N (Xi; 0 , I ), (2) and assigning each frame the time ti = 0 . We use a non-zero number of starting frames to start the generation pro-cess, otherwise the initial generation steps will simply be inserting noise frames anyway. We then iteratively apply a transport step until all frames are clean, i.e., ti = 1 . Each transport step simultaneously flows the existing frames while also potentially inserting new frames with probability given by the insertion rates. 
+
+Global time value. The stopping criterion for the flow is when ti = 1 for all frames, i.e. we no longer modify any frame. To impose a stopping criterion for the inser-tions, we introduce a global time value tg which starts at 
+
+tg = 0 and frame insertions are only allowed while tg < 1.Implementation-wise, we don’t feed tg explicitly into the model, and is only tracked for sampling. This closely fol-lows the design choice of OneFlow [24] where insertion rates are not conditioned on time. Accordingly, with a con-stant step size during inference, the maximum number of iterations is twice the amount needed for tg to arrive to 1.
+
+Scheduler. We impose a distribution on the fraction of visible frames based on a monotonic scheduler κ(tg ) that is a function of the global time value, with κ(0) = 0 , κ(1) = 1. Given a data sequence X1 ∼ pdata , the probability of each non-starting frame being in the sequence at a global time tg
+
+is, for each frame Xi ∈ X1,
+
+P(Xi in X | global time tg ) = κ(tg ). (3) We will primarily work with the linear scheduler κ(t) = t.
+
+Transport step. Given a sequence X with per-frame times t, each transport step performs the following two op-eration simultaneously at all positions i ∈ { 1, . . . , ℓ (X)}:1. Apply the flow step 
+
+Xi = Xi + hv θi (X, t ). (4) 2. With probability h ˙κ(tg )1−κ(tg ) λθi , insert a new frame 
+
+X = ins (X, i, ε ), t = ins (t, i, 0) . (5) The ratio ˙κ(tg )1−κ(tg ) ensures insertions occur in alignment with the distribution of visible frames imposed by the scheduler. To summarize, we start with a fixed number of nstart start-ing frames initialized as noise, advance a global time value 
+
+tg from 0 to 1, and perform frame insertions along the way following the scheduler κ(·) in Equation (3). Noise frames are inserted and then subsequently denoised, naturally pro-ducing per-frame time values ti and with a delay in the time values of later-inserted frames (i.e., ti ≤ tg ). We stop the generation when all frames have reached ti = 1 . An illus-tration of a transport step is shown in Figure 2. A pseu-docode implementation is in the supplementary material. 
+
+3.3. Training procedure 
+
+The Flowception generation procedure induces a particular distribution over the visible frames and their time values. Frames may be at different time values, and some may not be inserted yet. We must align with this distribution of time values and missing frames during training so that there is no distribution mismatch between training and generation. Despite this complexity, the distribution is controlled com-pletely by the scheduler κ. In this section, we describe a simple training recipe to easily sample all time values and the states of each frame during training. 
+
+Extended time values. Extended time values are denoted 
+
+τ and can take values outside of the interval [0 , 1] , so we define a clip operation that results in real time values, 
+
+t = clip (τ ) := max {0, min {1, τ }} . (6) Firstly, after the global time value reaches tg = 1 , while no insertion of new frames can occur, existing frames may still need more steps to be fully denoised. Thus we introduce an 
+
+extended global time τg ∈ [0 , 2] , with tg = clip (τg ).Secondly, while τg ≤ 1, insertions occur according to the scheduler κ(·). For the linear scheduler new frames are inserted uniformly across the time interval tg ∈ [0 , 1] . For the general case, please see the detailed derivations in the supplementary material. Therefore, the time delay between the global extended time and per-frame extended time val-ues follows: 
+
+ui = τg − τi ∼ Unif (0 , 1) , and so τi = τg − ui, (7) where ti = clip (τi) computes the real per-frame times. Note that τi ∈ [−1, 2] according to (7). When τi < 0,the frame is yet to be inserted and thus in a “deleted” state. Figure 3 illustrates the different frame states according to the extended time schedule. Each frame can either • be in deleted state (τi < 0), • exist and be in flow state (0 ≤ τi < 1) , or • be frozen and in terminal state (τi ≥ 1). During training, we sample noisy sequences using 
+
+τg ∼ p(τg ), τi = τg − ui, (8) 
+
+ti = clip (τi), Xvisible  
+
+> 1
+
+= ( Xi ∈ X1|τi > 0) , (9) 
+
+X = tX visible  
+
+> 1
+
++ (1 − t)X0, X0 ∼ N (0 , I ), (10) 16188 Terminal   
+
+> flow
+> deleted
+> t = 0
+> 𝛕 = -1
+> 𝛕 = 2
+> Frame birth
+> t = 1
+
+Figure 3. Illustration of the extended time scheduler for Flow-ception training. In Flowception, each frame has its own denois-ing time which depends on its insertion time. The global extended time τg progresses from 0 to 2, where insertion of new frames only occur when τg < 1. Starting frames (in blue) are instantiated at 
+
+τg = 0 , other frames (in orange) are inserted later (when τg > 0)and thus have a delay. With a linear scheduler, the insertion delays follow a uniform distribution. 
+
+where X1 ∼ pdata is a target sequence sample. 
+
+Insertion loss. At each position i of the noisy sequence X,we denote ki as the number of missing frames to the right, between positions i and i + 1 . Following OneFlow [24], the loss for training the insertion output λi, which predicts the number of missing frames, is given by the negative log-likelihood of the Poisson distribution 
+
+Lins =
+
+> ℓ(X)
+
+X
+
+> i=1
+
+λθi (X, t ) − ki log λθi (X, t ). (11) 
+
+Velocity loss. At each position i of the noisy sequence 
+
+X, we learn to denoise the frame with the standard Flow Matching loss [22], 
+
+Lvel = vθ (X, t ) − (Xvisible  
+
+> 1
+
+− X0) 2 . (12) 
+
+3.4. Practical considerations & implications 
+
+Architecture with per-frame time conditioning. Differ-ently from other frameworks, our model has two prediction heads: the dense velocity prediction head and the insertion rate prediction head. In order to enable different timesteps per frame, we change the AdaLN [25] modulation to op-erate on a per-frame basis. To distinguish between noisy and input/conditioning frames, we inflate the channel di-mension of the inputs so that the first C channels contain the noisy frames while the second group contains the in-put/conditioning frames (or zero padding). Finally, for the rate prediction head, a learnable token is concatenated to each frame’s tokens before being projected with a simple MLP and an exponential activation. 
+
+Supporting different tasks. Since the frames present at time t are only specified by their relative order, Flow-ception supports multiple tasks by feeding different context Active context frame Passive context frame Active frame image-to-video video-to-video frame interpolation text-to-video text-to-image Scene completion 
+
+Figure 4. Flowception natively supports different tasks. By choosing active and passive context frames the model can be used for image-to-video, video-to-video, text-to-image, frame interpo-lation, text-to-video, and scene completion. 
+
+frames . We distinguish two sorts of context frames: active 
+
+ones which can induce insertions, and passive ones which do not. As illustrated in Figure 4, mixing these context frames in different ways allows for image-to-video, video-to-video interpolation and scene completion without need-ing to specify the size of the gaps but only the relative order of the context frames. 
+
+Computational cost. Early in sampling, only a small sub-set of frames is visible, which reduces the computational cost of these denoising steps compared to full-sequence denoising. Under linear κ we have Ep(τg )[κ(τg )2] =
+
+R 10 τ 2 
+
+> g
+
+dτ g = 1 /3, and so the expected attention FLOPs are 
+
+1/3 of full-sequence Flow Matching, assuming an equal number of denoising steps used in both models. During sampling, as the latest flow update occurs at τg = 2 , our model uses at most twice the flow iterations of the full-sequence model assuming the same time discretization, i.e. 
+
+2/3 the FLOP count of full-sequence Flow Matching. Com-pared to AR models, Flowception has a comparable sam-pling cost with more robustness under low NFEs. A more detailed analysis is available in the supplementary material. 
+
+## 4. Experiments 
+
+Model architecture. Our architecture builds on the popular DiT diffusion transformer architecture [25], with minimal changes to enable insertion rate predictions. We equip each attention block with an additional learnable token which is replicated for each frame and takes part in the attention computation, ultimately each of these tokens maps to the non-negative rate prediction using an exponential activa-tion. Our baseline model is made of 38 attention blocks with a hidden dimension of 1536, each attention head has a dimension of 64, resulting in 24 total heads, for a model with approximately 2.1B learnable parameters. Positional embeddings follow the VideoROPE method [38]. We en-able full bidirectional attention between frames and option-ally concatenated text tokens in an MMDiT [11] fashion. For T2V results, we finetune an open-source LTX-2b model (0.9.5) [13] with our framework after conducting the archi-tecture changes necessary for Flowception. 16189 VBench Metrics Quality Dataset Method Imaging ↑ Background ↑ Aesthetic ↑ Motion ↑ Subject ↑ Dynamic ↑ FVD ↓                                                               
+
+> Kinetics-600
+> Full Seq. 37.09 94.75 39.42 99.39 92.46 44.35 204.65 Autoreg. 38.77 92.69 38.17 98.11 85.82 54.66 201.34 Flowception 41.92 96.96 42.05 99.21 94.74 47.07 164.73
+> Tai-Chi-HD
+> Full Seq. 47.48 94.42 54.93 99.26 92.18 18.61 27.30 Autoreg. 47.15 95.93 54.98 99.37 93.41 21.23 25.30 Flowception 48.42 95.93 54.96 99.67 94.43 20.02 25.21
+> RealEstate10K
+> Full Seq. 50.11 93.48 44.53 99.08 85.85 81.64 26.17 Autoreg. 48.55 93.84 44.48 99.16 87.29 72.60 47.48 Flowception 51.18 96.93 48.09 99.30 87.02 78.59 21.80
+
+Table 1. Image-to-Video gen-eration results. Models trained and sampled at 256 resolu-tion. Comparing our Flowcep-tion approach to the Full Se-quence and (causal) Autoregres-sive baselines. VBench Qual-ity metrics include imaging qual-ity, background consistency, aes-thetic quality, motion smooth-ness, subject consistency, and dy-namic degree. Best results for each dataset are highlighted. 0.00 0.62 0.86 0.00 0.46 0.62 0.04 0.00        
+
+> 0.00 0.66 0.76 0.26 0.00 0.68 0.88 0.00
+> 0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8
+> tins  [0, 1]
+> 121 frames 73 frames
+
+Figure 5. Image-to-video generation using model trained on Tai-Chi-HD. We show two examples (one per row) of generated video frames along the insertion time of each frame. In general, frames inserted early, with t ≈ 0, define the movement dynamics (large changes w.r.t. the context frame), while later frames smoothly interpolate motion, resulting in smaller changes w.r.t. neighboring frames. 
+
+Datasets. We evaluate our model on three different datasets. We used two narrow-domain datasets: Tai-Chi-HD [30] and RealEstate10K [44], as well as the class-structured Kinetics 600 dataset [6]. Unless specified oth-erwise, we train our models at 256 resolution and gener-ate up to 145 frames at 16 FPS. Furthermore, we trained a general domain model using a proprietary dataset of around 2M videos ranging approximately from 20 to 240 seconds. We show results for this model in the supplementary mate-rial. We use the LTX autoencoder [13], which has a spa-tial downsampling factor of 32 and temporal downsampling factor of 8. To correctly support variable length video de-coding, we modify the decoder architecture to propagate a frame validity mask which is used to mask out invalid frames in the hidden layers, preventing border effects where padding frames leak into the video. When prompting mod-els with one or more video frames to generate a video, we choose these reference frames from the validation set. 
+
+Metrics. To evaluate the performance of our models, we rely on the standard FVD metric [35], computed with re-spect to a subset of 5k videos from the training set, as well as selected metrics from VBench [18]. Specifically, we re-port imaging and aesthetic quality, background and subject consistency, motion smoothness and dynamic degree. 
+
+Baselines. We compare our method with popular video generation paradigms including (i) full-sequence genera-tion where all frames are flowed simultaneously, shar-ing a global timestep and bidirectional attention over all frames, and (ii) per-frame autoregressive generation where the model iteratively predicts the next frame(s) conditioned on the previously available ones. For autoregressive gen-eration, we experiment with both bidirectional and causal attention (which allows KV caching for efficient inference). We sample videos from Flowception and baselines with-out using guidance, unless specified otherwise. The com-plete videos from which we show selected frames in Fig-ures 1, 5 and 7 are included in the supplementary material to better appreciate the video quality. 
+
+4.1. Main results 
+
+Image-to-Video (I2V) generation. In Table 1 we com-pare our Flowception approach to the full-sequence and au-toregressive baselines for the I2V task where we condition on the first frame to generate the rest of the video. We set the generated video length to 145 frames. Overall, we find the autoregressive and full-sequence model to give fairly sim-ilar results. For the VBench metrics, Flowception leads to better results in most cases, or second best otherwise. For video quality as measured in FVD, Flowception improves 16190 50 100 150 200 NFEs 50 100 150 Clock time (s)  Flowception Full sequence Figure 6. Sampling speed. Wall-clock time when sampling videos using either full-sequence or Flowception paradigms. Table 2. Text-to-video generation results. We adapt LTX-2b model and compare Flowception with full-sequence training.                         
+
+> CFG=7.0, 50 NFEs Imag. ↑Back. ↑AES ↑Motion ↑Subj. ↑Dyna. ↑
+> LTX (original) 49.22 95.13 48.25 98.49 92.30 53.90 LTX (full-sequence) 47.96 93.82 47.28 98.07 89.47 53.71 LTX (Flowception) 51.37 94.95 49.56 98.14 91.40 52.43
+
+results across the board. In Figure 5 we show two qualitative examples of I2V generation, which demonstrate the ability of the model to generate smooth video sequences with substantial motion and appearance consistency. Additionally, we observe an emergent “coarse-to-fine” structure in the order of gener-ated frames: early on in the generation process far-away frames are generated that tend to vary and define the overall motion of the video, while later frames mostly interpolate between them. 
+
+Text-to-video (T2V) generation. We train Flowcep-tion on the proprietary dataset of around 2M text-video pairs described in the earlier section.We use a pretrained LTX model for this experiment as stated earlier. Our re-sults are reported in Table 2, Flowception consistently im-proves perceptual quality and temporal coherence over the full-sequence paradigm, achieving higher imaging quality, background consistency, aesthetics, motion smoothness and subject consistency while dynamic degree is only slightly deteriorated. Qualitatively, Flowception produces sharper motion and fewer identity drifts over long time horizons (Fig. 1). We empirically observe similar trends to I2V where early frames define coarse motion while later inserted frames ensure smooth transitions between key frames. We compare wall-clock time for sampling the LTX-2B model used for our T2V experiment. We track sampling time on a single H200 GPU with different numbers of sam-pling steps (NFEs). In Figure 6 we see that Flowception is consistently ∼30% faster than the Full-Sequence baseline. 
+
+Frame interpolation. Another interesting task directly supported by Flowception is frame interpolation, where rather than a single starting frame, we provide an ordered 
+
+Table 3. Comparing insertion schemes. Using the Flowception rate prediction and baselines that insert frames in a random or-der, in a hierarchical scheme (see text for detail), and left-to-right. Models trained on RealEstate10K.                
+
+> Insertion method FVD Motion Dynamic Random 25.03 99.09 70.68 Hierarchical 23.94 99.10 71.20 Left-to-right 23.61 99.03 73.04 Flowception rate prediction 21.80 99.30 78.59
+
+set of context frames as conditioning, and let the model in-terpolate the video freely between these. Differently from other frameworks [13, 36], Flowception does not need to be given the number of frames between successive condition-ing frames, but it rather inserts frames as it sees fit, resulting in a more flexible interpolation capability. We illustrate this use-case in Figure 7. We observe that the model is able to adapt the number of insertions to generate coherent scenes with smooth transitions. For instance, in the second row, no frame is inserted after the penultimate context frame in order to preserve motion continuity. 
+
+4.2. Ablation experiments 
+
+Impact of learned insertions. To assess the importance of the insertion head that learns to predict where to in-sert frames, we compare it to inserting frames in a data-independent manner. In particular, we first determine the video length n. We then consider inserting frames in a ran-dom order, using a “hierarchical” scheme where we iter-atively insert them in the middle of the largest interval in 
+
+{1, . . . , n } where no frame has been inserted yet, or using a left-to-right pattern as used in AR models. We present the results of this experiment in Table 3. We find that across metrics, results improve as we move from the random pat-tern to the hierarchical pattern, to the left-to-right, and fi-nally to the data-driven insertion patterns in Flowception. Note that for the left-to-right pattern, the FVD results in Table 3 (23.61) are much better than the FVD for the AR baselines in Table 4 (47.48 and 45.13). We hypothe-size that this difference is due to the fact that the AR base-lines denoise the next frame once previous ones are already fully denoised and committed to, while in Flowception new frames start denoising while previous ones are still not fully denoised (more similar to the full-sequence baseline which yields a FVD of 26.17 on RealEstate10K). 
+
+Causality in AR models. In the literature, most autore-gressive video generation models make use of frame-wise causal attention [7, 9], which allows for KV caching and therefore efficient inference for autoregressive generation. Other works improve on quality and long term rollout con-sistency by using bidirectional attention in the context and applying frame-wise noising for each frame [32]. Such an approach, while effective, significantly raises inference time 16191 0.00 0.38 0.00 0.53 0.00 0.34 0.51 0.00        
+
+> 0.00 0.84 0.19 0.06 0.73 0.42 0.00 0.00
+> 0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8
+> tins  [0, 1]
+> 105 frames 105 frames
+
+Figure 7. Frame interpolation results obtained with Flowception trained on the Kinetics-600 dataset. Context frames are highlighted with dashed lines, insertion times of other frames are marked using a color map and printed on each frame. Table 4. Comparison of autoregressive attention patterns. Au-toregressive baseline with different attention masks and compari-son to Flowception in terms of VBench metrics and FVD. Models trained on RealEstate10K.                        
+
+> AR causal AR non-causal Flowception FVD 47.48 45.13 21.80 Imaging quality 48.55 48.70 51.18 Background consistency 93.84 93.88 96.93 Aesthetic quality 44.48 45.28 48.09 Motion smoothness 99.16 99.20 99.30 Subject consistency 87.29 87.46 87.02 Dynamic degree 72.60 73.52 78.59
+
+expected compute from O(L2n2) to O(L2n3) where n is the number of video frames, and L is the number of tokens per frame. A more detailed analysis of FLOPs is provided in the supplementary material. We provide a comparison between both autoregressive methods in Table 4. The results demonstrate slightly bet-ter performance of the non-causal attention pattern, outper-forming the causal one on every metric. Flowception yields further improvements over the non-causal AR baseline on all metrics but subject consistency. 
+
+Local vs. global attention. Flowception generates a video by progressively inserting new frames. Empirically, we ob-serve that Flowception tends to insert distant frames first, and then progressively “fills in the blanks”. This suggests that Flowception could be more amenable to using efficient local attention patterns, as far-away frames can still attend to each other early in the denoising process when the se-quence is still short. To assess whether Flowception is more amenable to using local attention windows than the full-sequence baseline, we compare models using global atten-tion and using local attention windows restricted to the pre-vious and next K frames in the sequence. The results in Figure 8 indicate that Flowception suffers far less from us-ing local attention windows than the full-sequence model, presumably due the communication between distant frames 1 2 3 4 5 full Context window (±) 30 40 50 FVD 
+
+> Full sequence Flowception
+
+Figure 8. Comparing local attention variants. We report FVD on RealEstate10K after training for 300k iterations with different attention context windows. For each frame, its context is made of itself and the previous/next context window frames. 
+
+early in the Flowception denoising process, when the inter-mediate frames have not yet been inserted, even when using small attention windows. 
+
+## 5. Conclusion 
+
+We presented Flowception, a novel video generation model that interleaves denoising existing frames with insert-ing new ones at appropriate locations, enabling efficient variable-length non-autoregressive generation. Our method outperforms full sequence and autoregressive baselines in both generation quality and training efficiency. Flowception naturally supports various prediction tasks including image-to-video, video-to-video generation, and frame interpola-tion. Our work offers a promising alternative to standard autoregressive and full-sequence approaches for long-term generation and flexible editing. While training on partial se-quences allows for these emergent behaviors, it doubles the number of iterations in order to ensure complete denoising of all frames. Exploring different interleaved schedules for improved efficiency is an exciting future direction. 
+
+Acknowledgements. Karteek Alahari was supported in part by the Institute of Information & Communications Technology Planning & Evaluation (IITP) grant funded by the Korean Government (MSIT) (No. RS-2024-00457882, National AI Research Lab Project). 16192 References 
+
+[1] NVIDIA: Niket Agarwal, Arslan Ali, Maciej Bala, Yogesh Balaji, Erik Barker, Tiffany Cai, Prithvijit Chattopadhyay, Yongxin Chen, Yin Cui, Yifan Ding, Daniel Dworakowski, Jiaojiao Fan, Michele Fenzi, Francesco Ferroni, Sanja Fidler, Dieter Fox, Songwei Ge, Yunhao Ge, Jinwei Gu, Siddharth Gururani, Ethan He, Jiahui Huang, Jacob Huffman, Pooya Jannaty, Jingyi Jin, Seung Wook Kim, Gergely Klár, Grace Lam, Shiyi Lan, Laura Leal-Taixe, Anqi Li, Zhaoshuo Li, Chen-Hsuan Lin, Tsung-Yi Lin, Huan Ling, Ming-Yu Liu, Xian Liu, Alice Luo, Qianli Ma, Hanzi Mao, Kaichun Mo, Arsalan Mousavian, Seungjun Nah, Sri-harsha Niverty, David Page, Despoina Paschalidou, Zeeshan Patel, Lindsey Pavao, Morteza Ramezanali, Fitsum Reda, Xiaowei Ren, Vasanth Rao Naik Saba-vat, Ed Schmerling, Stella Shi, Bartosz Stefaniak, Shi-tao Tang, Lyne Tchapmi, Przemek Tredak, Wei-Cheng Tseng, Jibin Varghese, Hao Wang, Haoxiang Wang, Heng Wang, Ting-Chun Wang, Fangyin Wei, Xinyue Wei, Jay Zhangjie Wu, Jiashu Xu, Wei Yang, Lin Yen-Chen, Xiaohui Zeng, Yu Zeng, Jing Zhang, Qin-sheng Zhang, Yuxuan Zhang, Qingqing Zhao, and Ar-tur Zolkowski. Cosmos world foundation model plat-form for physical AI. arXiv preprint , 2501.03575, 2025. 3 [2] S. Bengio, O. Vinyals, N. Jaitly, and N. Shazeer. Scheduled sampling for sequence prediction with re-current neural networks. In Advances in Neural Infor-mation Processing Systems , 2015. 2 [3] Tariq Berrada, Pietro Astolfi, Melissa Hall, Reyhane Askari-Hemmat, Yohann Benchetrit, Marton Havasi, Matthew Muckley, Karteek Alahari, Adriana Romero-Soriano, Jakob Verbeek, and Michal Drozdzal. On improved conditioning mechanisms and pre-training strategies for diffusion models. In Advances in Neural Information Processing Systems , 2024. 2 [4] Jake Bruce, Michael Dennis, Ashley Edwards, Jack Parker-Holder, Yuge Shi, Edward Hughes, Matthew Lai, Aditi Mavalankar, Richie Steigerwald, Chris Apps, Yusuf Aytar, Sarah Bechtle, Feryal Behbahani, Stephanie Chan, Nicolas Heess, Lucy Gonzalez, Si-mon Osindero, Sherjil Ozair, Scott Reed, Jingwei Zhang, Konrad Zolna, Jeff Clune, Nando de Freitas, Satinder Singh, and Tim Rocktäschel. Genie: Gener-ative interactive environments. In International Con-ference on Machine Learning , 2024. 1 [5] Shengqu Cai, Ceyuan Yang, Lvmin Zhang, Yuwei Guo, Junfei Xiao, Ziyan Yang, Yinghao Xu, Zhen-heng Yang, Alan Yuille, Leonidas Guibas, Maneesh Agrawala, Lu Jiang, and Gordon Wetzstein. Mixture of contexts for long video generation. In International Conference on Learning Representations , 2026. 3 [6] Joao Carreira, Eric Noland, Andras Banki-Horvath, Chloe Hillier, and Andrew Zisserman. A short note about Kinetics-600. arXiv preprint , 1808.01340, 2018. 6 [7] Boyuan Chen, Diego Martí Monsó, Yilun Du, Max Simchowitz, Russ Tedrake, and Vincent Sitzmann. Diffusion forcing: Next-token prediction meets full-sequence diffusion. In Advances in Neural Informa-tion Processing Systems , 2025. 3, 7 [8] Junsong Chen, Jincheng Yu, Chongjian Ge, Lewei Yao, Enze Xie, Yue Wu, Zhongdao Wang, James Kwok, Ping Luo, Huchuan Lu, and Zhenguo Li. PixArt-α: Fast training of diffusion transformer for photorealistic text-to-image synthesis. In Interna-tional Conference on Learning Representations , 2024. 2[9] Haoge Deng, Ting Pan, Haiwen Diao, Zhengxiong Luo, Yufeng Cui, Huchuan Lu, Shiguang Shan, Yong-gang Qi, and Xinlong Wang. Autoregressive video generation without vector quantization. In Interna-tional Conference on Learning Representations , 2025. 3, 7 [10] Prafulla Dhariwal and Alex Nichol. Diffusion models beat GANs on image synthesis. In Advances in Neural Information Processing Systems , 2021. 2 [11] Patrick Esser, Sumith Kulal, Andreas Blattmann, Rahim Entezari, Jonas Müller, Harry Saini, Yam Levi, Dominik Lorenz, Axel Sauer, Frederic Boesel, Dustin Podell, Tim Dockhorn, Zion English, Kyle Lacey, Alex Goodwin, Yannik Marek, and Robin Rombach. Scaling rectified flow transformers for high-resolution image synthesis. In International Conference on Ma-chine Learning , 2024. 1, 2, 3, 5 [12] Weichen Fan, Chenyang Si, Junhao Song, Zhenyu Yang, Yinan He, Long Zhuo, Ziqi Huang, Ziyue Dong, Jingwen He, Dongwei Pan, Yi Wang, Yum-ing Jiang, Yaohui Wang, Peng Gao, Xinyuan Chen, Hengjie Li, Dahua Lin, Yu Qiao, and Ziwei Liu. Vchitect-2.0: Parallel transformer for scaling up video diffusion models. arXiv preprint , 2501.08453, 2025. 3[13] Yoav HaCohen, Nisan Chiprut, Benny Brazowski, Daniel Shalem, Dudu Moshe, Eitan Richardson, Eran Levin, Guy Shiran, Nir Zabari, Ori Gordon, Poriya Panet, Sapir Weissbuch, Victor Kulikov, Yaki Bitter-man, Zeev Melumian, and Ofir Bibi. LTX-Video: Realtime video latent diffusion. arXiv preprint ,2501.00103, 2024. 1, 3, 5, 6, 7, 15, 17 [14] Marton Havasi, Brian Karrer, Itai Gat, and Ricky TQ Chen. Edit flows: Variable length discrete flow match-ing with sequence-level edit operations. In Advances in Neural Information Processing Systems , 2025. 3, 12, 13, 14 16193 [15] Jonathan Ho and Tim Salimans. Classifier-free diffu-sion guidance. In NeurIPS Workshop on Deep Gen-erative Models and Downstream Applications , 2021. 19 [16] Jonathan Ho, Ajay Jain, and Pieter Abbeel. Denoising diffusion probabilistic models. In Advances in Neural Information Processing Systems , 2020. 2 [17] Peter Holderrieth, Marton Havasi, Jason Yim, Neta Shaul, Itai Gat, Tommi Jaakkola, Brian Karrer, Ricky T. Q. Chen, and Yaron Lipman. Generator matching: Generative modeling with arbitrary markov processes. In International Conference on Learning Representa-tions , 2025. 12 [18] Ziqi Huang, Yinan He, Jiashuo Yu, Fan Zhang, Chenyang Si, Yuming Jiang, Yuanhan Zhang, Tianx-ing Wu, Qingyang Jin, Nattapol Chanpaisit, Yaohui Wang, Xinyuan Chen, Limin Wang, Dahua Lin, Yu Qiao, and Ziwei Liu. VBench: Comprehensive bench-mark suite for video generative models. In Conference on Computer Vision and Pattern Recognition , 2024. 6 [19] Yang Jin, Zhicheng Sun, Ningyuan Li, Kun Xu, Kun Xu, Hao Jiang, Nan Zhuang, Quzhe Huang, Yang Song, Yadong Mu, and Zhouchen Lin. Pyramidal flow matching for efficient video generative modeling. In International Conference on Learning Representa-tions , 2025. 2, 3 [20] Black Forest Labs. Flux. https://github.com/ black-forest-labs/flux , 2024. 1, 3 [21] Mark Levy, Bruno Di Giorgi, Floris Weers, Angelos Katharopoulos, and Tom Nickson. Controllable music production with diffusion models and guidance gradi-ents. In Advances in Neural Information Processing Systems , 2023. 2 [22] Yaron Lipman, Ricky T. Q. Chen, Heli Ben-Hamu, Maximilian Nickel, and Matthew Le. Flow matching for generative modeling. In International Conference on Machine Learning , 2023. 2, 3, 5, 13 [23] Nanye Ma, Mark Goldstein, Michael S. Albergo, Nicholas M. Boffi, Eric Vanden-Eijnden, and Saining Xie. SiT: Exploring flow and diffusion-based genera-tive models with scalable interpolant transformers. In 
+
+European Conference on Computer Vision , 2024. 2 [24] John Nguyen, Marton Havasi, Tariq Berrada, Luke Zettlemoyer, and Ricky T. Q. Chen. OneFlow: Con-current mixed-modal and interleaved generation with edit flows. arXiv preprint , 2510.03506, 2025. 4, 5, 12, 13, 17 [25] William Peebles and Saining Xie. Scalable diffusion models with transformers. In International Confer-ence on Computer Vision , 2023. 5 [26] Xiangyu Peng, Zangwei Zheng, Chenhui Shen, Tom Young, Xinying Guo, Binluo Wang, Hang Xu, Hongxin Liu, Mingyan Jiang, Wenjun Li, Yuhui Wang, Anbang Ye, Gang Ren, Qianran Ma, Wany-ing Liang, Xiang Lian, Xiwen Wu, Yuting Zhong, Zhuangyan Li, Chaoyu Gong, Guojun Lei, Leijun Cheng, Limin Zhang, Minghao Li, Ruijie Zhang, Silan Hu, Shijie Huang, Xiaokang Wang, Yuanheng Zhao, Yuqi Wang, Ziang Wei, and Yang You. Open-Sora 2.0: Training a commercial-level video generation model in $200k. arXiv preprint , 2503.09642, 2025. 3 [27] Dustin Podell, Zion English, Kyle Lacey, Andreas Blattmann, Tim Dockhorn, Jonas Müller, Joe Penna, and Robin Rombach. SDXL: Improving latent dif-fusion models for high-resolution image synthesis. In International Conference on Learning Representa-tions , 2024. 2, 3 [28] Adam Polyak, Amit Zohar, Andrew Brown, Andros Tjandra, Animesh Sinha, Ann Lee, Apoorv Vyas, Bowen Shi, Chih-Yao Ma, Ching-Yao Chuang, David Yan, Dhruv Choudhary, Dingkang Wang, Geet Sethi, Guan Pang, Haoyu Ma, Ishan Misra, Ji Hou, Jialiang Wang, Kiran Jagadeesh, Kunpeng Li, Luxin Zhang, Mannat Singh, Mary Williamson, Matt Le, Matthew Yu, Mitesh Kumar Singh, Peizhao Zhang, Peter Va-jda, Quentin Duval, Rohit Girdhar, Roshan Sumbaly, Sai Saketh Rambhatla, Sam Tsai, Samaneh Azadi, Samyak Datta, Sanyuan Chen, Sean Bell, Sharadh Ra-maswamy, Shelly Sheynin, Siddharth Bhattacharya, Simran Motwani, Tao Xu, Tianhe Li, Tingbo Hou, Wei-Ning Hsu, Xi Yin, Xiaoliang Dai, Yaniv Taig-man, Yaqiao Luo, Yen-Cheng Liu, Yi-Chiao Wu, Yue Zhao, Yuval Kirstain, Zecheng He, Zijian He, Al-bert Pumarola, Ali Thabet, Artsiom Sanakoyeu, Arun Mallya, Baishan Guo, Boris Araya, Breena Kerr, Car-leigh Wood, Ce Liu, Cen Peng, Dimitry Vengert-sev, Edgar Schonfeld, Elliot Blanchard, Felix Juefei-Xu, Fraylie Nord, Jeff Liang, John Hoffman, Jonas Kohler, Kaolin Fire, Karthik Sivakumar, Lawrence Chen, Licheng Yu, Luya Gao, Markos Georgopoulos, Rashel Moritz, Sara K. Sampson, Shikai Li, Simone Parmeggiani, Steve Fine, Tara Fowler, Vladan Petro-vic, and Yuming Du. Movie Gen: A cast of media foundation models. arXiv preprint , 2410.13720, 2025. 2, 18 [29] Robin Rombach, Andreas Blattmann, Dominik Lorenz, Patrick Esser, and Björn Ommer. High-resolution image synthesis with latent diffusion mod-els. In Conference on Computer Vision and Pattern Recognition , 2022. 2 [30] Aliaksandr Siarohin, Stéphane Lathuilière, Sergey Tulyakov, Elisa Ricci, and Nicu Sebe. First order mo-tion model for image animation. In Advances in Neu-ral Information Processing Systems , 2019. 6 [31] Jascha Sohl-Dickstein, Eric Weiss, Niru Mah-eswaranathan, and Surya Ganguli. Deep unsupervised 16194 learning using nonequilibrium thermodynamics. In In-ternational Conference on Machine Learning , 2015. 2 [32] Kiwhan Song, Boyuan Chen, Max Simchowitz, Yilun Du, Russ Tedrake, and Vincent Sitzmann. History-guided video diffusion. In International Conference on Machine Learning , 2025. 1, 3, 7 [33] Yang Song, Jascha Sohl-Dickstein, Diederik PKingma, Abhishek Kumar, Stefano Ermon, and Ben Poole. Score-based generative modeling through stochastic differential equations. In International Con-ference on Learning Representations , 2021. 2 [34] Hansi Teng, Hongyu Jia, Lei Sun, Lingzhi Li, Maolin Li, Mingqiu Tang, Shuai Han, Tianning Zhang, W. Q. Zhang, Weifeng Luo, Xiaoyang Kang, Yuchen Sun, Yue Cao, Yunpeng Huang, Yutong Lin, Yuxin Fang, Zewei Tao, Zheng Zhang, Zhongshu Wang, Zixun Liu, Dai Shi, Guoli Su, Hanwen Sun, Hong Pan, Jie Wang, Jiexin Sheng, Min Cui, Min Hu, Ming Yan, Shucheng Yin, Siran Zhang, Tingting Liu, Xianping Yin, Xi-aoyu Yang, Xin Song, Xuan Hu, Yankai Zhang, and Yuqiao Li. MAGI-1: Autoregressive video generation at scale. arXiv preprint , 2505.13211, 2025. 3 [35] Thomas Unterthiner, Sjoerd van Steenkiste, Karol Ku-rach, Raphael Marinier, Marcin Michalski, and Syl-vain Gelly. Towards accurate generative models of video: A new metric & challenges. In ICLR Work-shop on Deep Generative Models for Highly Struc-tured Data , 2019. 6 [36] Team Wan, Ang Wang, Baole Ai, Bin Wen, Chao-jie Mao, Chen-Wei Xie, Di Chen, Feiwu Yu, Haim-ing Zhao, Jianxiao Yang, Jianyuan Zeng, Jiayu Wang, Jingfeng Zhang, Jingren Zhou, Jinkai Wang, Jixuan Chen, Kai Zhu, Kang Zhao, Keyu Yan, Lianghua Huang, Mengyang Feng, Ningyi Zhang, Pandeng Li, Pingyu Wu, Ruihang Chu, Ruili Feng, Shiwei Zhang, Siyang Sun, Tao Fang, Tianxing Wang, Tianyi Gui, Tingyu Weng, Tong Shen, Wei Lin, Wei Wang, Wei Wang, Wenmeng Zhou, Wente Wang, Wenting Shen, Wenyuan Yu, Xianzhong Shi, Xiaoming Huang, Xin Xu, Yan Kou, Yangyu Lv, Yifei Li, Yijing Liu, Yiming Wang, Yingya Zhang, Yitong Huang, Yong Li, You Wu, Yu Liu, Yulin Pan, Yun Zheng, Yuntao Hong, Yupeng Shi, Yutong Feng, Zeyinzi Jiang, Zhen Han, Zhi-Fan Wu, and Ziyu Liu. Wan: Open and advanced large-scale video generative models. arXiv preprint ,2503.20314, 2025. 1, 3, 7, 15, 17 [37] Yuancheng Wang, Zeqian Ju, Xu Tan, Lei He, Zhizheng Wu, Jiang Bian, and sheng zhao. Audit: Au-dio editing by following instructions with latent diffu-sion models. In Advances in Neural Information Pro-cessing Systems , 2023. 2 [38] Xilin Wei, Xiaoran Liu, Yuhang Zang, Xiaoyi Dong, Pan Zhang, Yuhang Cao, Jian Tong, Haodong Duan, Qipeng Guo, Jiaqi Wang, et al. VideoRoPE: What makes for good video rotary position embedding? In 
+
+International Conference on Machine Learning , 2025. 5[39] Wenming Weng, Ruoyu Feng, Yanhui Wang, Qi Dai, Chunyu Wang, Dacheng Yin, Zhiyuan Zhao, Kai Qiu, Jianmin Bao, Yuhui Yuan, Chong Luo, Yueyi Zhang, and Zhiwei Xiong. ART-V: Auto-regressive text-to-video generation with diffusion models. In CVPR Workshop on Generative Models for Computer Vision ,2024. 3 [40] Desai Xie, Zhan Xu, Yicong Hong, Hao Tan, Difan Liu, Feng Liu, Arie Kaufman, and Yang Zhou. Pro-gressive autoregressive video diffusion models. In 
+
+CVPR workshop on AI for Creative Visual Content Generation Editing and Understanding , 2025. 3 [41] Lvmin Zhang and Maneesh Agrawala. Packing in-put frame contexts in next-frame prediction models for video generation. arXiv preprint , 2504.12626, 2025. 2, 3 [42] Canyu Zhao, Mingyu Liu, Wen Wang, Weihua Chen, Fan Wang, Hao Chen, Bo Zhang, and Chunhua Shen. MovieDreamer: Hierarchical generation for coherent long visual sequence. In International Conference on Learning Representations , 2025. 3 [43] Zangwei Zheng, Xiangyu Peng, Tianji Yang, Chen-hui Shen, Shenggui Li, Hongxin Liu, Yukun Zhou, Tianyi Li, and Yang You. Open-Sora: Democratiz-ing efficient video production for all. arXiv preprint ,2412.20404, 2024. 1, 3 [44] Tinghui Zhou, Richard Tucker, John Flynn, Gra-ham Fyffe, and Noah Snavely. Stereo magnification: Learning view synthesis using multiplane images. In 
+
+SIGGRAPH , 2018. 6 16195

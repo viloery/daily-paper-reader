@@ -1,0 +1,371 @@
+Title: BiGain: Unified Token Compression for Joint Generation and Classification
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Liu_BiGain_Unified_Token_Compression_for_Joint_Generation_and_Classification_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:52:06 GMT
+
+Number of Pages: 10
+
+Markdown Content:
+# BiGain: Unified Token Compression for Joint Generation and Classification 
+
+## Jiacheng Liu 1,∗, Shengkun Tang 1,∗, Jiacheng Cui 1, Dongkuan Xu 2, Zhiqiang Shen 1†
+
+> 1
+
+## VILA Lab, MBZUAI 2North Carolina State University Code: https://github.com/Greenoso/BiGain 
+
+## Abstract 
+
+Acceleration methods for diffusion models (e.g., token merging or downsampling) typically optimize for synthe-sis quality under reduced compute, yet they often ignore the model’s latent discriminative capacity. We revisit to-ken compression with a joint objective and present Bi-Gain , a training-free, plug-and-play framework that pre-serves generation quality while markedly improving classi-fication in accelerated diffusion models. Our key insight is frequency separation: mapping feature-space signals into a frequency-aware representation disentangles fine detail from global semantics, enabling compression that respects both generative fidelity and discriminative utility. BiGain reflects this principle with two frequency-aware opera-tors: (1) Laplacian-gated token merging , which encourages merges among spectrally smooth tokens while discouraging merges of high-contrast tokens, thereby retaining edges and textures; and (2) Interpolate-Extrapolate KV Downsam-pling , which downsamples keys/values via a controllable in-terextrapolation between nearest and average pooling while keeping queries intact, thereby conserving attention preci-sion without retraining. Across DiT- and U-Net-based back-bones and multiple datasets of ImageNet-1K, ImageNet-100, Oxford-IIIT Pets, and COCO-2017, our proposed op-erators consistently improve the speed-accuracy trade-off for diffusion-based classification, while maintaining, some-times even enhancing generation quality under comparable acceleration. For instance, on ImageNet-1K, with 70% to-ken merging ratio on Stable Diffusion 2.0, BiGain increases classification accuracy by 7.15% while also improving FID for generation by 0.34 (1.85%). Our comprehensive anal-yses indicate that balanced spectral retention, preserving high-frequency detail alongside low/mid-frequency seman-tic content is a reliable design rule for token compression in diffusion models. To our knowledge, BiGain is the first framework to jointly study and advance both generation and classification under accelerated diffusion, supporting lower-cost deployment of dual-purpose generative systems. 
+
+> †Corresponding author.
+> *Equal contribution.
+
+101 -4 10 1 0H H HH HH H H0 0.8 0.6 0.7 0.7 0.2 0.2 0.3 0.2 0.1 Score tokens by Laplacian Filter Select lowest scored token in each stride 
+
+HHHHHHHHHHHH 
+
+> Select top similar pairs from source to destination Gather destination tokens and remaining source tokens
+> Hidden state tokens
+> Laplacian filter
+> Frequency scores
+> Destination Source
+> Merge
+> Reduced hidden tokens Bipartite match
+> Hidden state token Frequency token score Destinatio n token Merged token
+
+Figure 1. Framework of our BiGain TM method. A Laplacian fil-ter is applied to hidden-state tokens to compute local frequency scores. In each spatial stride, the lowest-scoring token is selected as a destination token, while the others form the source set. Des-tination and source tokens are gathered globally, and a bipartite matching selects top source-destination pairs. 
+
+## 1. Introduction 
+
+Diffusion models [11, 18, 23] have become the backbone of modern generative systems, yet their computational foot-print during sampling has motivated a surge of training-free acceleration techniques such as token merging [3] and to-ken downsampling [22]. Nearly all of these methods are evaluated primarily for generation/synthesis fidelity under reduced compute (e.g., keeping FID or perceptual quality stable while cutting FLOPs). This single-objective per-spective overlooks an increasingly important use case: the same diffusion backbones are potentially and routinely re-purposed for downstream recognition, either through lin-ear probes on intermediate features, feature distillation into smaller classifiers [15, 25], or diffusion-based classification protocols [6, 12]. In practice, we observe that accelerations that barely hurt generation can dramatically weaken dis-criminative performance. This issue is critical as a single diffusion backbone can support both generation and classi-fication through label-conditioned denoising likelihoods. Joint usage of generation and classification has been uti-lized across several application domains. In medical imag-ing, class-conditional diffusion models are used for both di-agnostic prediction and counterfactual or uncertainty-aware This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 31931 0 10 20 30 40 50 60 70 Merge ratio (%) −25 −20 −15 −10 −5 05% Change (↑ better)  ToMe on COCO2017 0 10 20 30 40 50 60 70 Merge ratio (%) ToMe on ImageNet-100 1 2 3 4 5 6 7 8Downsample factor −70 −60 −50 −40 −30 −20 −10 010 20 % Change (↑ better)  ToDo on COCO2017 1 2 3 4 5 6 7 8Downsample factor ToDo on ImageNet-100 Accuracy (baseline) FID (baseline) Accuracy (ours) FID (ours) Figure 2. Impact of token compression on diffusion models as our motivation on COCO2017 and ImageNet-100. Left: ToMe [3] (baseline) vs. Laplacian-Gated Merge (ours) as the merge ra-tio increases. Right: ToDo [22] (baseline) vs. Interpolate-Extrapolate KV-Downsampling (ours) as the downsample factor grows. Curves report percent change relative to the uncompressed model ( ↑ better; for FID we plot −∆FID%). Blue: classification accuracy. Orange: generation quality (FID). 
+
+reconstruction within one generative prior [8]. In safety-critical perception, robust diffusion classifiers employ the same denoiser for likelihood-based classification and im-age generation [5]. In industrial visual inspection, diffusion backbones support defect identification and defect recon-struction using the same model [1, 10]. In remote sens-ing, diffusion models are applied to cloud-removal or super-resolution synthesis while also improving land-cover and object classification [24]. Across these settings, generative and discriminative be-haviors arise from one backbone, motivating that token compression methods need to preserve both capabilities rather than optimizing solely for synthesis. Therefore, we argue that token compression should be rethought as a joint optimization problem that simultaneously safeguards gen-erative fidelity and discriminative utility. Empirically, naive compression tends to remove precisely those structures that recognition benefits from (edge/texture cues, small objects, high-contrast boundaries), even when global appearance, and thus visual content remains complete. This creates a gap between what “looks good” and what “classifies well”. To bridge this gap, we seek a compression principle that respects the complementary spectral needs of the two capa-bilities instead of privileging only synthesis. As shown in Fig. 2, baseline compression harms classification accuracy earlier and more sharply than synthesis, sometimes collaps-ing at extreme sparsity (e.g., COCO2017), whereas our ap-proach consistently mitigates the accuracy drop while keep-ing generation competitive. To reflect this, our key insight is frequency separation. Mapping signals of intermediate features into a frequency-aware representation disentangles high-frequency detail (edges, fine textures) from low-mid frequency content (shapes, layouts, semantics). This view yields a simple de-sign rule: balanced spectral retention to preserve the high-frequency components that anchor recognition while main-taining the low-mid bands that support coherent genera-tion. Guided by this principle, compression can prune re-dundancy without disproportionately harming either side. In this work, we propose BiGain , a training-free, plug-and-play framework composed of two operators. The first, 
+
+Laplacian-gated token merging , computes local Laplacian magnitudes to guide merging: it encourages merges among spectrally smooth tokens and discourages merges of detail-carrying high-contrast tokens. This helps to retain edges and textured micro-structures that classifiers rely on, yet still collapses redundant flat regions to save compute. Cru-cially, the operator is architecture-agnostic and can be inserted at inference time without retraining. Second, 
+
+Interpolate-Extrapolate KV-downsampling targets attention compute by downsampling keys/values with a controllable interpolation/extrapolation between nearest-neighbor and average pooling (IE-KVD), while leaving queries intact. Keeping queries at full resolution preserves the model’s ability to localize and attend precisely, whereas the KV shrinkage reduces memory and FLOPs smoothly, allowing a tunable speed-accuracy trade-off. Both methods are de-signed around the same principle of balanced spectral re-tention: preserving high-frequency detail while maintain-ing low and mid-frequency semantic content, enabling com-pression that respects both tasks. Across DiT- and U-Net-based backbones and multiple datasets, BiGain consistently improves the speed-accuracy trade-off for diffusion-based classification while maintain-ing generation quality under comparable acceleration, of-ten matching or slightly surpassing the synthesis fidelity of prior accelerations that do not consider recognition at all. Ablations confirm the necessity of frequency awareness: re-moving Laplacian gating disproportionately hurts classifi-cation, and downsampling KV in the frequency balance way is helpful for generation. These results suggest that respect-ing a balanced spectrum is a robust guiding principle for token compression. Our contributions of this work are: • BiGain reframes token compression for diffusion models as a bi-objective problem and offers a practical, training-free solution. • To our knowledge, it is the first framework to jointly study and advance both generation and classification under ac-celeration of diffusion models. • Beyond throughput and recognition gains, our study pro-vides practical design guidance in a frequency-aware regime, merges where signals are smooth, downsamples 
+
+K, V while preserving Q that informs future compression for deployable, dual-purpose generative models. 
+
+## 2. Related Work 
+
+Acceleration of Diffusion Models. The iterative nature of diffusion models has spurred methods that reduce the num-ber of steps rather than alter the backbone. DDIM [23] introduces non-Markovian sampling to take larger steps, and high-order solvers such as DPM-Solver [14] further 31932 shrink function evaluations while preserving fidelity. Pro-gressive Distillation [21] compresses a teacher into a stu-dent that matches quality with fewer steps. These tech-niques largely treat the denoiser architecture as fixed and are thus orthogonal to our approach, which targets intra-step compute via token compression. Meanwhile, pruning for diffusion [4, 7, 28] has also been explored. For exam-ple, Diff-Pruning [7] uses a Taylor expansion over pruned timesteps, discarding non-contributory steps and aggregat-ing informative gradients to rank important weights. DiP-GO [28] casts pruning as subnet search: it builds a SuperNet with backup connections over similar features and trains a plug-in pruner with tailored losses to identify redundant computation. 
+
+Token Reduction for Diffusion. Token reduction ad-dresses the quadratic cost of attention by removing or merg-ing redundant tokens. TokenLearner [20] learns a small set of summary tokens, while training-free strategies like ToMe [3] greedily merge similar tokens with minimal accu-racy loss. Recent works adapt these ideas to diffusion back-bones: ToMeSD [2] merges U-Net tokens at inference to accelerate Stable Diffusion, and complementary efforts ex-plore structured pruning/sparsity for Diffusion Transform-ers [9, 28]. Prior art primarily optimizes generation speed-quality trade-offs and typically evaluates synthesis metrics; our method is also training-free and drop-in, but is explicitly designed to preserve generative fidelity and discriminative utility through frequency-aware compression. 
+
+Diffusion as a Discriminative Learner, and the Open Gap. Beyond synthesis, diffusion models provide strong features for recognition [6, 12]. Diffusion-classifier frame-works use a pre-trained denoiser for per-class scoring or for feature extraction with a lightweight head, yielding compet-itive image classification [5, 19]. However, the interaction between token reduction and discriminative performance 
+
+has been largely overlooked: accelerations that barely hurt synthesis can severely degrade classification. Our work sits at this intersection. We study how token compres-sion affects both capabilities across U-Net/DiT backbones and introduce a frequency-aware, training-free framework that maintains generation quality while markedly improv-ing diffusion-based classification. 
+
+## 3. Methodology 
+
+We first revisit token reduction for diffusion models from a bi-objective viewpoint: preserve generative fidelity and 
+
+discriminative utility. After reviewing the denoising dif-fusion setup and the diffusion-classifier decision rule, we formalize shape-preserving token reduction and introduce two training-free, plug-in operators that are frequency-aware : (i) Laplacian-gated token merging (L-GTM) and (ii) Interpolate-Extrapolate KV-downsampling (IE-KVD). Both operators avoid cross-timestep caching, which is incom-patible with diffusion classification, and can be scheduled across timesteps/layers without retraining. 
+
+3.1. Preliminaries 
+
+A diffusion model [11, 23] specifies the forward process: 
+
+q(xt | x0) = N xt; √¯αt x0, (1 − ¯αt) I,
+
+xt = √¯αt x0 + √1 − ¯αt ϵ, ϵ ∼ N (0, I). (1) where x0 is the real clean data, xt is its noisy version at step t, and ϵ is standard Gaussian noise. The scalar 
+
+¯αt = Qti=1 αi defines the cumulative noise schedule: asmaller ¯αt means heavier corruption. Thus, each xt is a linear combination of the original signal x0 and the noise ϵ.The denoiser ϵθ is trained in the noise-prediction param-eterization: 
+
+ϵθ (xt, c, t ) ≈ ϵ, L(θ) = E[∥ϵ − ϵθ (xt, c, t )∥22], (2) where c denotes an optional conditioning variable (e.g., class label or text prompt). The network ϵθ learns to recover the exact Gaussian noise injected in the forward process. This training objec-tive is equivalent to maximizing a variational lower bound (ELBO) on the data likelihood. It provides two core capa-bilities: (i) iterative generative sampling by reversing the noising process, and (ii) per-class scoring for classification 
+
+by checking which conditioning c yields the lowest predic-tion error. 
+
+3.1.1. Diffusion Classifier Decision rule. Given x and class set C, draw a shared 
+
+Monte Carlo set SMC ={(ts, ϵ s)}Ss=1 for all classes. Define: 
+
+xts = p¯αts x + p1 − ¯αts ϵs,ℓ(x, c ; ts, ϵ s) = ϵs − ϵθ (xts , c, t s) 22. (3) Here ¯αts and ϵs are as defined in the diffusion setup above, and ϵθ is the same denoiser evaluated under class condition-ing c. Thus ℓ(x, c ; ts, ϵ s) quantifies how well conditioning on c explains the corruption realized at (ts, ϵ s). The class score and prediction are:     
+
+> bL(x, c ) = 1
+> SSX
+> s=1
+> ℓ(x, c ;ts, ϵ s),ˆy(x) = arg min
+> c∈C
+> bL(x, c ).(4)
+
+Sharing (ts, ϵ s) across classes yields a paired-difference estimate of the ELBO for log pθ (x | c) without changing the decision rule. 
+
+Adaptive evaluation (staged pruning). For large |C| ,uniform evaluation is costly. We therefore allocate computation in Nstages rounds with cumulative bud-gets (T1, . . . , T Nstages ) and keep-counts (K1, . . . , K Nstages )
+
+(also see Appendix): at stage i, each surviving class ac-crues evaluations up to Ti, then only the Ki lowest-score 31933 classes are retained for the next stage. This staged pruning discards unlikely classes early and concentrates samples on plausible ones, reducing wall-clock compute while leaving the final decision arg min c bL(x, c ) unchanged. 
+
+3.1.2. Attention and Shape-Preserving Token Reduction 
+
+Let the denoiser operate on N latent tokens X ∈ RN ×d
+
+(rows xi). A standard self-attention block forms: 
+
+Q = XW Q, K = XW K , V = XW V ,
+
+Attn( X) = softmax 
+
+ QK ⊤
+
+√dk
+
+
+
+V .
+
+(5) To accelerate while keeping the output length N , we use a shape-preserving reduction M ∈ RN ′×N with N ′ < N ,and, if queries are reduced, an unmerge operator U ∈
+
+RN ×N ′
+
+:
+
+X ˜X=M X 
+
+−−−−−−→ Z = F ( ˜X) ¯X=U Z 
+
+−−−−−→ ¯X ∈ RN ×d. (6) We consider two concrete, training-free instances below. 
+
+3.2. BiGain: Frequency-Aware Token Compression 
+
+Our central design rule is balanced spectral retention : pre-serve high-frequency detail (edges/textures) and low/mid-frequency content (global semantics). We instantiate this via two complementary operators. 
+
+3.2.1. Laplacian-Gated Token Merging (L-GTM) Goal. In this part, we aim to merge spectrally smooth to-kens while discouraging merges of high-contrast tokens. 
+
+Spectral proxy. We reshape X ∈ RN ×d to X ∈
+
+RH×W ×C (C = d) and compute a per-location frequency magnitude via a spatial Laplacian:                
+
+> F= Reduce c
+>  |X∗L|,L=
+> 
+> 0101−41010
+> ,F∈RH×W.
+> (7)
+
+Here Reduce c is channel-wise aggregation (e.g., mean or 
+
+ℓ2). L denotes the Laplacian kernel , a finite approxima-tion of the second-order derivatives of features in the spa-tial dimensions (height and width). It is used to measure the degree of difference with respect to the local neighborhood. 
+
+Gated merging. Let sij = Fij , in each grid, we take the tokens with the lowest sij values as the destination set A
+
+(low-frequency anchors), and all remaining tokens as the source set B. We then merge the top r% most similar source-destination pairs by equal-weight averaging. The resulting anchors form the reduced sequence ˜X, which de-fines the merge operator M ; if needed, U restores shape by broadcasting averaged values back to removed indices. This encourages compression among spectrally smooth to-kens while leaving high-frequency tokens largely intact. 
+
+Compute. When M reduces Q, K, V to N ’ tokens, at-tention costs shrink from O(N 2d) to O(N ′2d). L-GTM is architecture-agnostic and training-free, we never touch class tokens in DiT nor time/text conditioning tokens in U-Net cross-attention. 
+
+Blockwise ABM (Adaptive Block Merging) : a fast vari-ant. For additional efficiency, we introduce a tiled variant that pools an s×s block t only if ϕ(t) = max (i,j )∈t Fij < τ 
+
+(with τ as a quantile of F ). Pooled tokens are averaged, others are kept verbatim. ABM is a drop-in replacement for L-GTM in high-resolution stages. 
+
+3.2.2. Interpolate–Extrapolate KV-Downsampling (IE-KVD) Goal. In this component, we aim to reduce attention cost by downsampling keys/values while keeping queries intact to preserve localization and alignment. 
+
+Operator. Given a stride s and reduced grid ˜H × ˜W ( ˜N =˜H ˜W ≪ N ), we define a per-site interpolator/extrapolator between nearest and average pooling: 
+
+Dα,s (Z)[ i] = α Z[nearest (i)] + (1 −α) 1
+
+> |N s(i)|
+
+X
+
+> j∈N s(i)
+
+Z[j],
+
+(8) We set ˜K = Dα,s (K) and ˜V = Dα,s (V ), while Q re-mains full-resolution. The attention then costs O(N ˜N d )
+
+and preserves output length N .Preserving Q maintains fine-grained receptive fields for every output token, which stabilizes synthesis, and critically retains discriminative cues (edge/texture) in diffusion clas-sification, where per-token attention precision matters for the MC scoring rule. 
+
+3.3. Compatibility with Diffusion Classification 
+
+Our operators are timestep-local , deterministic given X,and do not rely on cross-timestep caches. They therefore in-tegrate seamlessly with the diffusion-classifier decision rule in Sec. 3.1.1: all classes receive identical (ts, ϵ s) and identi-cal compression schedules, so the paired-difference estima-tor remains valid. In practice, we reduce per-class FLOPs 
+
+and improve accuracy relative to baselines that focus solely on synthesis quality. 
+
+## 4. Experiments 
+
+4.1. Experimental Setup 
+
+Models. We test our BiGain on two representative diffu-sion models: Stable Diffusion v2.0 [18] (UNet-based la-tent diffusion with text conditioning) and DiT-XL/2 [17] (Transformer backbone), using official pretrained weights. Diffusion classifiers require a noise predictor ˆϵθ (xt, t ).
+
+Datasets and Metrics. For the classification task, we eval-uate on four representative datasets: ImageNet-1K [19], 31934 ImageNet-100 [26], Oxford-IIIT Pets [16], and 
+
+COCO2017 [13]. Following [12], we evaluate on a 2,000-image validation subset for ImageNet-1K (linear cost in 
+
+|C| ), full validation splits are used elsewhere. We report Top-1 accuracy for single-label datasets and Top-1 preci-sion plus mAP (macro) for multi-label COCO. For gener-ation we evaluate on COCO2017 captions, ImageNet-100, and ImageNet-1K, reporting FID metric. DiT-XL/2 is eval-uated only on ImageNet datasets (class-index conditioning, no free-form prompts), while Stable Diffusion v2.0 is eval-uated on all datasets using text class prompts. Efficiency is reported as sparsity and FLOPs (both total and attention FLOPs). More details are provided in our appendix. 
+
+Implementation Details. Considering the unified timestep policy, also to make generation and diffusion-classifier settings directly comparable, we apply the same token-reduction policy at every denoising step t. We do not cache merged pairings or pooling indices across timesteps, all re-ductions are recomputed per step and per block. This avoids 
+
+t-dependent artifacts for synthesis and, because the diffu-sion classifier is a Monte-Carlo estimator over ( t, ϵ), keeps the schedule temporally consistent, reducing variance. 
+
+4.2. Comparisons to State-of-the-Art Approaches 
+
+Table 1 presents the comparisons with state-of-the-art ap-proaches on Oxford-IIIT Pets using Top-1 accuracy un-der ∼10% FLOPs reduction. The no-acceleration baseline is 81.03%. Token-merging/pruning baselines suffer large drops: ToMe (8.07%) and SiTo (12.19%), with pruning methods DiP-GO (4.50%) and MosaicDiff (3.65%), show-ing that compression tuned for synthesis often harms recog-nition. Our Laplacian-gated merging ( BiGain TM ) retains far more accuracy (78.38%, 2.65% drop), cutting the loss by 27 ∼78% vs. these methods at matched FLOPs. In the downsampling regime (14.2% FLOPs), ToDo slightly decreases the accuracy (-1.88%), while our Interpolate-Extrapolate KV-downsampling ( BiGain TD ) is the best over-all (79.90%, only 1.13% drop), also with much better gen-eration ability than ToDo, as we will discuss later. Overall, 
+
+BiGain delivers the strongest classification under compara-ble compute. 
+
+4.3. Classification vs. Generation 
+
+We provide classification and generation comparisons un-der Token Downsampling in Table 2 (SD-2.0 backbone) and Table 3 (DiT-XL/2). As shown, our method consistently outperforms the baseline, and the advantage becomes more pronounced as the downsampling ratio increases. The same trend holds for generation: with higher downsampling fac-tors, our approach yields increasingly better results. We further observe (Table 3) that the ToDo method performs very poorly on the DiT-XL/2 model, whereas our method remains more stable on this backbone. Furthermore, with           
+
+> Figure 3. Qualitative comparison of BiGain TM and ToMe on SD-2.0 backbone. From left to right: BiGain TM with 70%, 50%, and 30% merge ratios, no acceleration, then ToMe with 30%, 50%, and 70% merge ratios.
+> Figure 4. Qualitative comparison of BiGain TD and ToDo on SD-2.0 backbone. From left to right: BiGain TD with downsampling factors 4×,3×, and 2×, no acceleration, then ToDo with factors
+> 2×,3×, and 4×.
+
+relatively small downsampling (2 ×), our method can match or slightly surpass the original unaccelerated model in both classification and generation (see Fig. 4 for a qualitative comparison in generation task). For Token Merging , classification and generation com-parisons are provided in Table 4 (SD-2.0 backbone) and Ta-ble 5 (DiT-XL/2). The results mirror those under downsam-pling: as the merging ratio increases (i.e., with more ag-gressive pruning), our method achieves substantially better performance than the baseline. In particular, our classifica-tion accuracy significantly surpasses ToMe, while our gen-eration capability also exceeds it (see Fig. 3 for a qualitative comparison). These results highlight the dual advantages of our approach in both classification and generation. 
+
+4.4. Ablation 
+
+Where to reduce 1. As shown in Table 6, we com-pare applying token reduction to self-attention only 
+
+(SA), self+cross attentions (SA+CA), and self+cross+MLP 
+
+(SA+CA+MLP). We find that SA-only consistently delivers the best quality-efficiency trade-off: it preserves prompt ad-herence (avoiding CA degradation) and avoids compound-ing bias through MLP compression. On Pets, SA-only at-tains the highest accuracy, while SA+MLP reduces prompt fidelity and SA+CA+MLP further harms fine details. Con-clusion: we adopt SA-only reduction as default for all SD 2.0 experiments. 
+
+How to score tokens . As shown in Table 8, local fre-quency cues dominate: Laplacian Filter ( ℓ1) is best at all   
+
+> 1Unless noted otherwise, ablations are conducted on Oxford-IIIT Pets with identical sampling schedules, classifier settings (for classifica-tion ablations), and reduction ratios as in the main results. 31935
+
+Table 1. Classification accuracy (Acc@1) on Pets dataset under similar FLOPs reduction. Method Acceleration Type FLOPs Reduction ↑ Acc@1 ↑ (%) ∆ vs. Baseline ↓
+
+Baseline (No Accel.) None – 81.03 –ToMe [3] Token Merging/Pruning 10 % 72.96 ↓ 8.07 DiP-GO [28] Model Pruning 10 % 76.53 ↓ 4.50 SiTo [27] Token Merging/Pruning 7% 68.84 ↓ 12.19 MosaicDiff [9] Model Pruning 10 % 77.38 ↓ 3.65 
+
+BiGain TM (Ours) Token Merging/Pruning 10% 78.38 ↓ 2.65 
+
+ToDo [22] Token Downsampling 14 .2% 79.15 ↓ 1.88 
+
+BiGain TD (Ours) Token Downsampling 14 .2% 79.90 ↓ 1.13 
+
+Table 2. SD-2.0 Token Downsampling : Classification (Acc@1 on Pets, ImageNet-100; Acc@1 and mAP on COCO-2017) and generation fidelity (FID ↓) vs. downsampling factor. For classification, we fix the interextrapolation factor at 0.9 across all timesteps to ensure stability. For generation, we linearly vary the factor from 0.8 (early steps) to 1.2 (later steps), shifting emphasis from low- to high-frequency information. Gray color indicates the same generation results as the above group. Method No Accel. Classification ↑ (TD ×) No Accel. Generation ↓ (TD ×)                                                                                                                                                                                    
+
+> 2×3×4×5×6×7×8×2×3×4×
+> Pets
+> Avg-pooling (baseline) 77.02 73.45 71.26 69.00 67.56 66.66 65.13 35.01 38.50 39.42 39.74 ToDo [22] 81.03 81.30 79.15 77.46 72.74 66.74 62.87 56.16 33.52 32.38 31.48
+> BiGain TD (Ours) 81.52 79.91 78.03 74.92 70.86 69.33 66.03 32.19 30.44 29.21
+> ∆↑↑0.22 ↑0.76 ↑0.57 ↑2.18 ↑4.12 ↑6.46 ↑9.87 ↓1.33 ↓1.94 ↓2.27
+> ImageNet-100 ImageNet-1K
+> Avg-pooling (baseline) 73.12 58.50 49.52 45.54 40.96 38.74 38.12 37.40 17.64 19.31 23.08 26.59 ToDo [22] 72.30 64.96 57.62 48.70 41.22 37.04 32.12 16.86 15.93 15.63
+> BiGain TD (Ours) 72.88 67.78 61.72 54.48 48.78 45.30 41.90 16.46 15.46 15.46
+> ∆↑↑0.58 ↑2.82 ↑4.10 ↑5.78 ↑7.56 ↑8.26 ↑9.78 ↓0.40 ↓0.47 ↓0.17
+> COCO-2017
+> Acc@1 Avg-pooling (baseline) 62.98 55.94 52.46 48.74 46.88 47.38 46.74 26.79 30.52 35.92 41.23
+> Acc@1 ToDo [22] 70.84 71.66 68.90 65.16 57.70 51.26 48.52 44.40 25.26 23.86 24.10
+> Acc@1 BiGain TD (Ours) 72.04 70.52 67.28 61.98 57.26 54.66 50.72 24.29 23.17 24.05
+> ∆↑↑0.38 ↑1.62 ↑2.12 ↑4.28 ↑6.00 ↑6.14 ↑6.32 ↓0.97 ↓0.69 ↓0.05
+> mAP Avg-pooling (baseline) 44.25 40.96 38.98 36.89 35.77 35.79 35.38 30.52 35.92 41.23
+> mAP ToDo [22] 46.01 46.59 45.56 44.07 40.31 36.95 35.50 33.34 26.79 25.26 23.86 24.10
+> mAP BiGain TD (Ours) 46.97 46.28 44.81 42.54 40.28 38.82 36.93 24.29 23.17 24.05
+> ∆↑↑0.38 ↑0.72 ↑0.74 ↑2.23 ↑3.33 ↑3.32 ↑3.59 ↓0.97 ↓0.69 ↓0.05
+
+Table 3. DiT-XL/2 Token Downsampling : Classification (Acc@1) and generation fidelity (FID ↓) vs. downsampling factor. For both classification and generation, we fix the interpolate-extrapolate factor at 0.1 across all timesteps. TD Factor: Token Downsampling factor. Method No Accel. Classification ↑ (TD ×) No Accel. Generation ↓ (TD ×)
+
+2× 3× 4× 5× 2× 3× 4× 5×
+
+ImageNet-100 
+
+Avg-pooling (baseline) 84.82 78.34 61.04 48.40 33.26 47.53 
+
+40.13 33.57 30.25 41.61 ToDo [22] 69.34 8.46 4.74 3.32 40.48 190.18 206.52 215.04 
+
+BiGain TD (Ours) 78.42 61.58 48.72 34.00 40.13 32.95 29.87 40.55 
+
+∆ ↑ ↑9.08 ↑53.12 ↑43.98 ↑30.68 ↓0.35 ↓157.23 ↓176.65 ↓174.49 
+
+merge ratios, outperforming global statistics (norms, chan-nel variance), spectral DFT measures, and cosine similarity by 0.3 ∼1.9%. This supports our frequency-aware design and motivates using a Laplacian proxy for gated merging. Overall, for SD-2.0, token merging in SA with Laplacian scoring provides the strongest quality-efficiency trade-off under our ablation protocol. The detailed mathematical for-mulations of these score heuristics can be seen in supple-mentary material. 
+
+4.5. Analysis 
+
+Further Speedup. Our vanilla Laplacian Merge. Before the Q/K/V projections, we run a 2-D Laplacian filter on the hidden map to score each token by local frequency (con-31936 Table 4. SD-2.0 Token Merging : Classification (Acc@1 on Pets, ImageNet-100/1K; Acc@1 and mAP on COCO-2017) and generation fidelity (FID ↓) vs. Token Merging Ratio. Method No Accel. Classification ↑ (Token Merging Ratio) No Accel. Generation ↓ (Token Merging Ratio)                                                                                                                                                                                                                                            
+
+> 10% 20% 30% 40% 50% 60% 70% 10% 20% 30% 40% 50% 60% 70%
+> Pets
+> ToMe 81.03 80.10 79.88 78.44 76.42 72.96 69.93 65.76 35.05 35.30 35.71 36.26 37.00 37.63 38.35
+> BiGain TM (Ours) 81.16 81.16 80.40 80.07 78.38 76.04 74.63 35.01 35.00 35.12 35.01 35.99 36.52 36.99 37.73
+> ∆↑↑1.06 ↑1.28 ↑1.96 ↑3.65 ↑5.42 ↑6.11 ↑8.87 ↓0.05 ↓0.18 ↓0.70 ↓0.27 ↓0.48 ↓0.64 ↓0.62
+> ImageNet-100
+> ToMe 73.12 71.60 69.90 67.58 65.18 63.48 60.70 56.38 41.51 41.68 41.82 42.02 42.15 42.21 42.58
+> BiGain TM (Ours) 71.94 71.62 70.64 68.38 67.24 65.20 61.28 41.37 41.43 41.64 41.55 41.65 41.93 41.86 41.98
+> ∆↑↑0.34 ↑1.72 ↑3.06 ↑3.20 ↑3.76 ↑4.50 ↑4.90 ↓0.08 ↓0.04 ↓0.27 ↓0.37 ↓0.22 ↓0.35 ↓0.60
+> ImageNet-1K
+> ToMe 57.05 55.50 54.25 52.35 50.65 47.55 43.55 37.35 17.64 17.57 17.66 17.74 17.74 17.83 17.97 18.42
+> BiGain TM (Ours) 57.25 56.50 55.80 54.80 52.50 49.10 44.50 17.54 17.48 17.52 17.53 17.58 17.69 18.08
+> ∆↑↑1.75 ↑2.25 ↑3.45 ↑4.15 ↑4.95 ↑5.55 ↑7.15 ↓0.03 ↓0.18 ↓0.22 ↓0.21 ↓0.25 ↓0.28 ↓0.34
+> COCO-2017
+> Acc@1 |ToMe 70.84 70.32 68.98 67.3 65.08 63.72 59.72 57.32 26.79
+> 26.45 26.68 26.85 27.04 27.15 27.89 29.00
+> Acc@1 |BiGain TM 71.96 71.56 70.64 69.20 67.64 64.94 61.44 26.51 26.60 26.52 26.79 27.00 27.55 28.57
+> ∆↑↑1.64 ↑2.58 ↑3.34 ↑4.12 ↑3.92 ↑5.22 ↑4.12 ↑0.06 ↓0.08 ↓0.33 ↓0.25 ↓0.15 ↓0.34 ↓0.43
+> mAP |ToMe 46.01 46.04 45.35 44.50 43.43 42.82 41.01 40.07 26.45 26.68 26.85 27.04 27.15 27.89 29.00
+> mAP |BiGain TM 46.38 46.21 46.05 45.50 44.94 43.98 42.44 26.79 26.51 26.60 26.52 26.79 27.00 27.55 28.57
+> ∆↑↑0.34 ↑0.86 ↑1.55 ↑2.07 ↑2.12 ↑2.97 ↑2.37 ↑0.06 ↓0.08 ↓0.33 ↓0.25 ↓0.15 ↓0.34 ↓0.43
+
+Table 5. DiT-XL/2 Token Merging : Classification (Acc@1) and generation fidelity (FID ↓) vs. Token Merging Ratio. Method No Accel. Classification ↑ (Token Merging Ratio) No Accel. Generation ↓ (Token Merging Ratio) 
+
+10% 20% 30% 40% 50% 60% 70% 10% 20% 30% 40% 50% 60% 70% 
+
+ImageNet-100 
+
+ToMe 84.82 80.86 78.02 75.3 71.38 68.24 62.06 53.88 41.51 41.68 41.83 42.02 42.15 42.21 42.58 
+
+BiGain TM 83.56 82.2 79.92 77.38 73.68 68.34 61.76 47.53 41.43 41.61 41.56 41.65 41.92 41.77 41.89 
+
+∆ ↑ ↑2.70 ↑4.18 ↑4.62 ↑6.00 ↑5.44 ↑6.28 ↑7.88 ↓0.08 ↓0.07 ↓0.27 ↓0.37 ↓0.23 ↓0.44 ↓0.69 Table 6. Ablation of token-merging locations in Stable Diffusion 2.0 on Pets. Self-Attention (SA) is always merged; Cross-Attention (CA) and MLP are toggled. Results reported at merge ratios r ∈ { 0.7, 0.5, 0.3}. The underlined results indicate the best performance across all configurations. 
+
+SA only SA+CA SA+MLP SA+CA+MLP Method 0.7 0.5 0.3 0.7 0.5 0.3 0.7 0.5 0.3 0.7 0.5 0.3 
+
+ToMe [3] 65.76 72.96 78.44 61.68 68.41 74.46 51.43 58.71 66.35 50.86 59.53 66.20 
+
+BiGain TM (Ours) 74.63 78.38 80.40 73.89 78.03 79.56 68.27 74.93 77.98 68.25 74.84 77.95 
+
+trast w.r.t. its four neighbors). We then partition the fea-ture map into sx × sy cells; within each cell, low-frequency tokens serve as destinations and the remaining source to-kens are greedily assigned by cosine similarity. Because merging acts like a low-pass filter that can destroy high-freq detail, we restrict merging to low-freq tokens only. Two faster variants. (1) Our Cached Assignment Merge : in the highest-resolution U-Net stages (two Transformer blocks for down sampling and three for up sampling), compute the merge/unmerge map once in the first attention block and reuse it within the stage. (2) Our Adaptive Block Merge : af-ter computing Laplacian scores, aggregate them per cell and merge entire low-frequency cells with no per-token match-ing, yielding extra speed with minimal accuracy loss. As shown in Table 7, both variants closely track Laplacian-Gated Merge across 10 ∼70% merge ratios across different datasets while providing additional FLOPs savings. 
+
+Visualization. We compare token-importance maps for generation and classification to reveal their different spec-tral needs. As in Fig. 5, frequency-aware reduction yields a favorable bias-variance trade-off: retaining low-frequency tokens stabilizes classification, while selectively keeping high-frequency tokens preserves generation quality, mak-ing one heuristic effective for both tasks. To illustrate our Laplacian scoring, we probe SD-2.0 at the highest-resolution upsampling block and visualize pre-attention hidden states filtered by a 2-D Laplacian. Maps are aver-aged over 100 noise draws without a text prompt to reduce variance, to reveal model’s intrinsic frequency sensitivity. In Fig. 6, we compare ToMe vs. BiGain TM at 90% merge 31937 Table 7. Further speedup on SD-2.0 Token Merging : classification performance vs. merge ratio. Acc@1 for single-label datasets; Acc@1 and mAP for multi-label COCO-2017. GFLOPs are measured at merge ratio r = 0.7. Dataset Method GFLOPs 10% 20% 30% 40% 50% 60% 70% Pets Laplacian Gated Merge 704.99 81.16 81.16 80.4 80.07 78.38 76.04 74.63 Cached Assignment Merge 698.88 80.29 79.97 79.89 79.01 78.11 75.91 74.49 Adaptive Block Merge 695.08 80.40 80.16 79.99 79.18 77.84 75.96 74.13 ImageNet-100 Laplacian Gated Merge 704.99 71.94 71.62 70.64 68.38 67.24 65.20 61.28 Cached Assignment Merge 698.88 71.76 71.16 70.44 69.38 67.78 64.56 61.28 Adaptive Block Merge 695.08 72.58 71.94 70.58 70.52 68.04 65.36 60.98 ImageNet-1K Laplacian Gated Merge 704.99 57.25 56.50 55.80 54.80 52.50 49.10 44.50 Cached Assignment Merge 698.88 56.30 56.05 56.05 53.15 52.30 47.90 44.60 Adaptive Block Merge 695.08 56.95 56.25 56.00 54.60 51.95 48.20 44.85 COCO-2017 
+
+Acc@1 | Laplacian Gated Merge 704.99 71.96 71.56 70.64 69.2 67.64 64.94 61.44 
+
+Acc@1 | Cached Assignment Merge 698.88 71.72 71.40 70.22 70.02 67.94 64.88 60.88 
+
+Acc@1 | Adaptive Block Merge 695.08 71.76 71.44 70.28 69.62 67.26 64.70 60.56 
+
+mAP | Laplacian Gated Merge 704.99 46.38 46.21 46.05 45.50 44.94 43.98 42.44 
+
+mAP | Cached Assignment Merge 698.88 46.30 46.32 45.94 45.96 45.19 43.93 42.41 
+
+mAP | Adaptive Block Merge 695.08 46.35 46.41 45.93 45.87 45.12 43.96 42.32 Table 8. Ablation over token scoring heuristics for Stable Dif-fusion 2.0. Top-1 acc. (%) on Pets dataset across merge ratios. Local Laplacian signals outperform global or spectral metrics. 
+
+Scoring method 0.7 0.5 0.3 
+
+Global mean deviation 72.96 77.84 79.91 
+
+ℓ1-norm 73.02 77.11 79.86 
+
+ℓ2-norm 72.72 77.95 79.61 Channel variance 73.04 77.95 79.83 Laplacian Filter ℓ1 74.63 78.38 80.40 
+
+Laplacian Filter ℓ2 74.24 77.81 79.80 DFT spectral centroid 73.75 77.92 79.10 DFT amplitude 73.10 77.76 79.34 Cosine to neighbors 74.00 78.22 79.56 Cosine to global mean 73.32 77.84 79.83 t=900 t=800 t=700 t=600 t=500     
+
+> t=400 t=300 t=200 t=100 t=0
+> Low Med High
+> Spatial Frequency Salience
+
+Figure 5. Visualization of our Laplacian-based frequency heuristic on hidden representations from Stable Diffusion-2.0. We probe U-Net at the highest-resolution upsampling stage. The visualization is computed from a noised image without a text prompt, show-ing the model’s intrinsic frequency-aware reconstruction dynam-ics. To reduce variance, we randomly sample 100 independent noise realizations and visualize the averaged token salience map. 
+
+on the highest-resolution U-Net transformer layer at t =200 (grayscale = merged). Laplacian-gated merging preserves 
+
+Figure 6. Comparison of token merging schemes. Left: ToMe [3]; Right: Our BiGain TM . Merging is applied with a merge ratio 90% at the highest-resolution latent layer of the U-Net transformer in Stable Diffusion 2.0 at denoising step t = 200 .Grayscale indicates merged tokens. 
+
+more class-discriminative structure (e.g., the cat’s edges) than standard ToMe. 
+
+## 5. Conclusion 
+
+In this work, we revisited token compression for diffu-sion models as a bi-objective problem, preserving both generative and discriminative abilities, and introduced Bi-Gain , a training-free framework built on two frequency-aware operators: Laplacian-Gated Token Merging (merge in smooth regions, keep edges) and Interpolate-Extrapolate KV-Downsampling (downsample K/V with controllable interextrapolation while keeping Q unchanged). Using DiT/U-Net backbones and multiple datasets, BiGain consis-tently improves the speed-accuracy trade-off for diffusion-based classification while maintaining, and sometimes even improving generation quality under comparable compute. 31938 Acknowledgements 
+
+This work was supported by the MBZUAI–WIS Joint Pro-gram for AI Research. 
+
+## References 
+
+[1] Farzad Beizaee, Gregory A Lodygensky, Christian Desrosiers, and Jose Dolz. Correcting deviations from normality: A reformulated diffusion model for multi-class unsupervised anomaly detection. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 19088–19097, 2025. 2 [2] Daniel Bolya and Judy Hoffman. Token merging for fast sta-ble diffusion. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 4599–4603, 2023. 3 [3] Daniel Bolya, Cheng-Yang Fu, Xiaoliang Dai, Peizhao Zhang, Christoph Feichtenhofer, and Judy Hoffman. Token merging: Your vit but faster. In ICLR , 2023. 1, 2, 3, 6, 7, 8 [4] Thibault Castells, Hyoung-Kyu Song, Bo-Kyeong Kim, and Shinkook Choi. Ld-pruner: Efficient pruning of latent diffu-sion models using task-agnostic insights. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshop , 2024. 3 [5] Huanran Chen, Yinpeng Dong, Zhengyi Wang, Xiao Yang, Chengqi Duan, Hang Su, and Jun Zhu. Robust clas-sification via a single diffusion model. arXiv preprint arXiv:2305.15241 , 2023. 2, 3 [6] Kevin Clark and Priyank Jaini. Text-to-image diffusion mod-els are zero shot classifiers. Advances in Neural Information Processing Systems , 36:58921–58937, 2023. 1, 3 [7] Gongfan Fang, Xinyin Ma, and Xinchao Wang. Structural pruning for diffusion models. In Advances in Neural Infor-mation Processing Systems , 2023. 3 [8] Gian Mario Favero, Parham Saremi, Emily Kaczmarek, Brennan Nichyporuk, and Tal Arbel. Conditional dif-fusion models are medical image classifiers that provide explainability and uncertainty for free. arXiv preprint arXiv:2502.03687 , 2025. 2 [9] Bowei Guo, Shengkun Tang, Cong Zeng, and Zhiqiang Shen. Mosaicdiff: Training-free structural pruning for diffusion model acceleration reflecting pretraining dynamics. In ICCV ,2025. 3, 6 [10] Haoyang He, Jiangning Zhang, Hongxu Chen, Xuhai Chen, Zhishan Li, Xu Chen, Yabiao Wang, Chengjie Wang, and Lei Xie. A diffusion-based framework for multi-class anomaly detection. In Proceedings of the AAAI conference on artifi-cial intelligence , pages 8472–8480, 2024. 2 [11] Jonathan Ho, Ajay Jain, and Pieter Abbeel. Denoising dif-fusion probabilistic models. Advances in neural information processing systems , 2020. 1, 3 [12] Alexander C Li, Mihir Prabhudesai, Shivam Duggal, Ellis Brown, and Deepak Pathak. Your diffusion model is secretly a zero-shot classifier. In Proceedings of the IEEE/CVF Inter-national Conference on Computer Vision , pages 2206–2217, 2023. 1, 3, 5 [13] Tsung-Yi Lin, Michael Maire, Serge Belongie, James Hays, Pietro Perona, Deva Ramanan, Piotr Doll´ ar, and C Lawrence Zitnick. Microsoft coco: Common objects in context. In 
+
+European conference on computer vision , pages 740–755. Springer, 2014. 5 [14] Cheng Lu, Yuhao Zhou, Fan Bao, Jianfei Chen, Chongxuan Li, and Jun Zhu. Dpm-solver: A fast ode solver for diffu-sion probabilistic model sampling in around 10 steps. Ad-vances in neural information processing systems , 35:5775– 5787, 2022. 2 [15] Benyuan Meng, Qianqian Xu, Zitai Wang, Xiaochun Cao, and Qingming Huang. Not all diffusion model activations have been evaluated as discriminative features. Advances in Neural Information Processing Systems , 37:55141–55177, 2024. 1 [16] Omkar M Parkhi, Andrea Vedaldi, Andrew Zisserman, and CV Jawahar. Cats and dogs. In 2012 IEEE conference on computer vision and pattern recognition , pages 3498–3505. IEEE, 2012. 5 [17] William Peebles and Saining Xie. Scalable diffusion models with transformers. arXiv preprint arXiv:2212.09748 , 2022. 4[18] Robin Rombach, Andreas Blattmann, Dominik Lorenz, Patrick Esser, and Bj¨ orn Ommer. High-resolution image synthesis with latent diffusion models. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 10684–10695, 2022. 1, 4 [19] Olga Russakovsky, Jia Deng, Hao Su, Jonathan Krause, San-jeev Satheesh, Sean Ma, Zhiheng Huang, Andrej Karpathy, Aditya Khosla, Michael Bernstein, et al. Imagenet large scale visual recognition challenge. International journal of computer vision , 2015. 3, 4 [20] Michael Ryoo, AJ Piergiovanni, Anurag Arnab, Mostafa Dehghani, and Anelia Angelova. Tokenlearner: Adaptive space-time tokenization for videos. Advances in neural in-formation processing systems , 34:12786–12797, 2021. 3 [21] Tim Salimans and Jonathan Ho. Progressive distillation for fast sampling of diffusion models. In International Confer-ence on Learning Representations , 2022. 3 [22] Ethan Smith, Nayan Saxena, and Aninda Saha. Todo: Token downsampling for efficient generation of high-resolution im-ages. arXiv preprint arXiv:2402.13573 , 2024. 1, 2, 6 [23] Jiaming Song, Chenlin Meng, and Stefano Ermon. Denoising diffusion implicit models. arXiv preprint arXiv:2010.02502 , 2020. 1, 2, 3 [24] Tiago Sousa, Benoˆ ıt Ries, and Nicolas Guelfi. Data aug-mentation in earth observation: A diffusion model approach. 
+
+Information , 16(2):81, 2025. 2 [25] Luming Tang, Menglin Jia, Qianqian Wang, Cheng Perng Phoo, and Bharath Hariharan. Emergent correspondence from image diffusion. Advances in Neural Information Pro-cessing Systems , 36:1363–1389, 2023. 1 [26] Yonglong Tian, Dilip Krishnan, and Phillip Isola. Con-trastive multiview coding. In European conference on com-puter vision , pages 776–794. Springer, 2020. 5 [27] Evelyn Zhang, Jiayi Tang, Xuefei Ning, and Linfeng Zhang. Training-free and hardware-friendly acceleration for diffu-31939 sion models via similarity-based token pruning. In Proceed-ings of the AAAI Conference on Artificial Intelligence , 2025. 6[28] Haowei Zhu, Dehua Tang, Ji Liu, Mingjie Lu, Jintu Zheng, Jinzhang Peng, Dong Li, Yu Wang, Fan Jiang, Lu Tian, et al. Dip-go: A diffusion pruner via few-step gradient optimiza-tion. Advances in Neural Information Processing Systems ,2024. 3, 6 31940

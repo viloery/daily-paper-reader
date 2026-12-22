@@ -1,0 +1,446 @@
+Title: Reward Forcing: Efficient Streaming Video Generation with Rewarded Distribution Matching Distillation
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Lu_Reward_Forcing_Efficient_Streaming_Video_Generation_with_Rewarded_Distribution_Matching_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:52:44 GMT
+
+Number of Pages: 13
+
+Markdown Content:
+# Reward Forcing: Efficient Streaming Video Generation with Rewarded Distribution Matching Distillation 
+
+# Yunhong Lu 1,2 Yanhong Zeng 2,4 Haobo Li 2,3 Hao Ouyang 2 Qiuyu Wang 2
+
+# Ka Leong Cheng 2 Jiapeng Zhu 2 Hengyuan Cao 1 Zhipeng Zhang 3
+
+# Xing Zhu 2 Yujun Shen 2 Min Zhang 1,5,61Zhejiang University 2Ant Group 3SJTU 4 Tsinghua University 
+
+> 5
+
+# SIAS-ZJU 6SIMIS 
+
+https://reward-forcing.github.io/ 1 min 
+
+## ⋯⋯
+
+> 0 min
+> Enhanced object motion dynamics Immersive scene navigation dynamics
+> Re-DMD
+
+𝑝 !"#$ 
+
+𝑝 %#&" 
+
+> 23.1 FPS in Real-time!
+> DMD
+> Better motion!
+
+Figure 1. We propose Reward Forcing to distill a bidirectional video diffusion model into a few-step autoregressive student model that enables real-time (23.1 FPS) streaming video generation. Instead of using vanilla distribution matching distillation (DMD), Reward Forcing adopts a novel rewarded distribution matching distillation (Re-DMD) that prioritizes matching towards high-reward regions, leading to enhanced object motion dynamics and immersive scene navigation dynamics in generated videos. 
+
+# Abstract 
+
+Efficient streaming video generation is critical for simulat-ing interactive and dynamic worlds. Existing methods dis-till few-step video diffusion models with sliding window at-tention, using initial frames as sink tokens to maintain at-tention performance and reduce error accumulation. How-ever, video frames become overly dependent on these static tokens, resulting in copied initial frames and diminished motion dynamics. To address this, we introduce Reward Forcing , a novel framework with two key designs. First, we propose EMA-Sink , which maintains fixed-size tokens initialized from initial frames and continuously updated by fusing evicted tokens via exponential moving average as they exit the sliding window. Without additional compu-tation cost, EMA-Sink tokens capture both long-term con-text and recent dynamics, preventing initial frame copy-ing while maintaining long-horizon consistency. Second, to better distill motion dynamics from teacher models, we propose a novel Rewarded Distribution Matching Distil-lation (Re-DMD) . Vanilla distribution matching treats ev-ery training sample equally, limiting the model’s ability to prioritize dynamic content. Instead, Re-DMD biases the model’s output distribution toward high-reward regions by prioritizing samples with greater dynamics rated by a vision-language model. Re-DMD significantly enhances motion quality while preserving data fidelity. We include both quantitative and qualitative experiments to show that Reward Forcing achieves state-of-the-art performance on standard benchmarks while enabling high-quality stream-ing video generation at 23.1 FPS on a single H100 GPU. 
+
+# 1. Introduction 
+
+The scaling of video diffusion transformers (DiTs) [56, 75] has advanced text-to-video generation, producing realistic videos with intricate dynamics [2, 4, 12, 79]. However, This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 34385 their simultaneous denoising of all frames using bidirec-tional attention hinders interactive applications, which de-mand streaming generation over extended horizons under strict latency constraints. Achieving both low latency and high visual-dynamic fidelity remains the central challenge. To achieve efficient streaming video generation, re-cent advances distill slow pre-trained bidirectional diffu-sion models into efficient few-step autoregressive student models [8, 31, 93]. In these models, each frame attends only to previous frames with sliding window attention, enabling real-time streaming inference through key-value (KV) cache mechanisms. However, they often suffer from the well-known error accumulation issue [7, 31], as each frame depends on potentially corrupted previous outputs, causing errors to propagate progressively. To mitigate error accumulation, recent works have adopted attention sink mechanisms that retain initial tokens in the KV cache [47, 65, 86]. Such a design largely recov-ers the performance of sliding window attention and allevi-ates long-horizon drifting. However, a new challenge arises: by consistently preserving initial tokens throughout genera-tion, models develop a strong bias toward the starting frame, leading to over-attention on initial content. This manifests as diminished motion dynamics, where subsequent frames fail to evolve naturally, and frequent visual flashbacks that revert to the first frame’s appearance. While classical dis-tribution matching distillation [90, 91] minimizes the diver-gence between student and teacher output distributions to transfer knowledge, this strategy struggles to address the over-attention issue. The degraded samples, despite their motion deficiencies, usually exhibit good visual quality and already fall close to the teacher distribution, making them difficult to distinguish and optimize. In this paper, we propose Reward Forcing , a novel framework with two key technical innovations to ensure both high visual and dynamic fidelity for efficient streaming video generation. During training, Reward Forcing gener-ates video chunks autoregressively by conditioning on pre-viously self-generated outputs through KV cache mecha-nisms to bridge the train-test gap, following Self Forcing [31]. Instead of using static initial tokens as sink tokens in the KV cache, we introduce EMA-Sink , a novel state pack-aging mechanism for ultra-long video sequences. The core idea of EMA-Sink is to maintain fixed-size tokens initial-ized from initial frames while continuously updating them by fusing evicted tokens via exponential moving average as they exit the sliding window. Without additional cost, this design not only compresses effective global context to maintain attention performance, but also introduces recent dynamics to prevent over-attending to initial frames. To better distill motion dynamics from teacher models, we in-troduce Rewarded Distribution Matching Distillation (Re-DMD) . Instead of treating all samples equally as in vanilla distribution matching distillation, Re-DMD is able to distin-guish samples with diminished motion dynamics and pri-oritizes matching with samples exhibiting greater dynam-ics. To this end, Re-DMD uses a powerful vision-language model as reward function to rate samples according to their motion quality, then uses these scores to weight distribu-tion matching gradients. This effectively biases the distri-bution matching toward high-quality regions while preserv-ing high data fidelity, leading to enhanced motion dynam-ics in streaming video generation. Comprehensive experi-mental evaluation on both short and long video benchmarks demonstrates that Reward Forcing achieves state-of-the-art video quality at 23.1 FPS on a single H100 GPU. 
+
+# 2. Related Works 
+
+Autoregressive long video generation. Video diffusion models have advanced short video generation, yet most state-of-the-art models are limited to 5–10 second clips. To reduce the high cost of bidirectional denoising, recent stud-ies have adopted autoregressive diffusion modeling for long video generation [19, 25, 40, 42, 67, 88, 95, 98]. Among these, Pyramidal-flow employs multi-scale flow matching to alleviate computational burden [34], while SkyReels-V2 integrates diffusion forcing [7] with structural planning and multi-modal control [8]. FAR combines short and long-term contexts via flexible positional encoding [21], and MAGI-1 utilizes chunk-wise prediction for scalable autore-gressive generation [72]. CausVid reformulates bidirec-tional diffusion as causal generation through distribution matching distillation [90, 91] to reduce denoising steps [93]. Self-Forcing builds on this framework to mitigate train-test discrepancy by simulating inference conditions [31], which is further extended by LongLive through KV recaching and stream-based fine-tuning for long video generation [86], and by Rolling-Forcing via joint denoising for simultane-ous multi-frame processing [47]. However, these methods consistently trade off motion dynamics against visual qual-ity, often introducing cumulative artifacts. 
+
+Reinforcement learning for video generation. Reinforce-ment learning [70] addresses optimizing non-differentiable metrics and temporally extended outcomes, enabling video generation models to better align with human preferences. Research has diverged into two strands. The first devel-ops specialized datasets and reward models [46, 60, 83] for video evaluation. The second integrates RL algorithms into generation pipelines. Some approaches use rewards [59, 94] to directly supervise generative models, while direct pref-erence optimization (DPO) methods [51, 52, 63] implic-itly learn preferences from datasets without explicit re-ward modeling, showing strong robustness [48, 97]. Addi-tionally, policy optimization [96] techniques, such as Self-Forcing++ [12], incorporate Flow-GRPO [45] into DMD-distilled models to improve long-term temporal smooth-34386 ness. However, this method depends on pre-distilled mod-els, with performance inherently tied to base model. 
+
+# 3. Method 
+
+## 3.1. Preliminaries 
+
+Autoregressive video diffusion models. In autoregressive video diffusion models, an N -frame sequence x1: N fol-lows p(x1: N ) = QNi=1 p(xi|x<i ). Self Forcing [31] in-troduces an autoregressive self-rollout mechanism align-ing training with inference. During training, each frame 
+
+xi undergoes iterative denoising conditioned on previ-ously generated clean frames and its noisy state, sampling from the autoregressive distribution. A few-step diffu-sion model Gθ approximates each conditional p(xi|x<i ).Given timesteps {t0, t 1, · · · , t T }, denoising at step tj for frame i processes noisy frame xitj conditioned on x<i , then reintroduces controlled Gaussian noise via forward pro-cess Ψ to yield xitj for the next step. The model distri-bution is: pθ (xi|x<i ) = fθ,t 1 ◦ fθ,t 2 ◦ · · · ◦ fθ,t T (xitT )
+
+where fθ,t j (xitj ) = Ψ( Gθ (xitj , t j , x<i ), t j−1) and xitT ∼N (0 , I). For longer sequences, LongLive [86] uses sink to-kens [81] with p(xi|x1, xi−w+1: i−1) (window size w) to model p(xi|x<i ), but over-relies on the initial frame, limit-ing dynamic variation and smooth transitions. While mod-els can output multi-frame chunks per step [31, 72, 93], we term each chunk a “frame” for simplicity. 
+
+Distribution matching distillation. DMD [90, 92] dis-tills multi-step diffusion models into a few-step generator G
+
+by minimizing reverse KL divergence between real preal (x)
+
+and generated distributions pfake (x) across timesteps: 
+
+∇θ LDMD ≜ Et(∇θ DKL (pfake ,t (xt)|| preal ,t (xt))) 
+
+≈ − Et
+
+ Z
+
+(sreal (Ψ( Gθ (ϵ), t ), t )
+
+− sfake (Ψ( Gθ (ϵ), t ), t )) dGθ (ϵ)
+
+dθ dϵ
+
+
+
+.
+
+(1) where ϵ ∼ N (0 , I), Ψ denotes forward diffusion at timestep 
+
+t. In diffusion models, the score function is defined as: 
+
+sreal (xt, t ) = ∇xt log preal ,t (xt) = − xt − αtμreal (xt, t )
+
+σ2
+
+> t
+
+, (2) 
+
+where μreal is the denoised estimate, and αt, σ t are noise schedule parameters [26, 35, 55]. DMD freezes pre-trained 
+
+μreal (teacher) and updates μfake on generator outputs. 
+
+Reinforcement learning. A unified RL [70] fine-tuning objective is established by maximizing the evidence lower bound for optimal video generation x0, culminating in an RL objective that makes an explicit trade-off between re-ward maximization and fidelity to the original model: 
+
+JRL (p, q ) = E
+
+h r(x0, c)
+
+β − log p(x0|c)
+
+q(x0|c)
+
+i
+
+. (3) Here, x0 denotes the output, r represents the reward model, 
+
+c represents the conditioning input, p and q are distribu-tions, and β acts as the regularization term. ⋯ ⋯  
+
+> sink token
+> (a) Window Attention (b) Sliding Window w/ Attention Sink (c) Ours (EMA-Sink)
+> evicted tokens cached tokens
+
+⋯ ⋯ ⋯ ⋯
+
+> EMA update
+
+Figure 2. Comparison of EMA Sink with Existing Methods. 
+
+Long video generation models typically extrapolate beyond their training sequence length during inference. (a) Window Attention caches only recent tokens for efficient inference but suffers per-formance degradation. (b) Sliding Window with attention sinks retains initial tokens for stable attention computation and recent to-kens for extrapolation. However, discarding intermediate frames causes over-reliance on the first frame, leading to “frame copy-ing” and stiff transitions. (c) EMA Sink preserves full history through exponential moving average (EMA) updates of all histori-cal frames, maintaining stable and consistent performance in long video extrapolation without increasing computational cost. 
+
+## 3.2. EMA-Sink: state packaging for long video 
+
+Problem formulation. Efficient streaming video genera-tion aims to create indefinitely long videos while maintain-ing strict temporal and causal consistency. Although sliding window attention is widely adopted in autoregressive mod-els to reduce computational cost, current approaches fail to retain historical context beyond their limited attention win-dows [93]. As generation progresses, earlier frames are dis-carded, creating an information bottleneck that diminishes global awareness and leads to temporal inconsistencies and quality drift over time. To address this, we introduce EMA-Sink, a novel state-packaging mechanism that compresses history to support efficient autoregressive generation. Our approach preserves global context in a compact, computa-tionally efficient form throughout the streaming process. For further illustration, given a noise schedule T =
+
+{tj }Tj=0 consisting of distinct noise levels, the model pro-cesses each intermediate noisy frame xitj at denoising step 
+
+tj and frame index i, incorporating earlier clean frames 
+
+X i,w = xi−w+1: i−1 where w denotes the window size used during video extrapolation ( i > w). It first esti-mates a denoised version of the frame, then applies the for-ward diffusion operator Ψ to reintroduce a lower level of Gaussian noise, producing xitj−1 for subsequent denoising: 34387 ⋯ 
+
+> Frame 0 Frame n Clean KV cache update
+
+# ⋯⋯
+
+> EMA update
+> 𝛼
+> QKV Proj.
+
+# ⋯  
+
+> Causal Student DiT
+> A dynamic motocross bike speeding out of a tight turn on a rugged dirt track, its wheels spinning furiously as it gains momentum.
+> Text Prompt 𝑐
+> VAE Decoder
+> Reward Function Teacher Gradient weighted
+> Real Fake
+
+∇𝒥 !"#$%$ 
+
+> Output video Add noise
+> Streaming noisy tokens
+> Next KV cache
+> Updated KV cache 1 − 𝛼
+> Current KV cache
+
+Figure 3. Pipeline of Reward Forcing. In a streaming text-to-video generation, noisy tokens in the current stream are first projected to produce new key-value pairs (green blocks), which are appended to the KV cache for attention computation. When the current KV cache reaches its maximum attention window size, sink tokens initialized from start frames (yellow blocks) are updated via exponential moving average using evicted tokens (pink blocks). During training, hallucinated tokens are decoded into videos to compute a reward score via a reward function. This score is then used to weight the distribution matching gradient from the teacher model. 
+
+Ψ( Gθ (xitj , t j , X wi ), t j−1), where xitT ∼ N (0 , I). As the window advances to frame i + 1 , the oldest frame xi−w+1 
+
+is removed from immediate access and is permanently dis-carded, thereby creating an information bottleneck [31]. 
+
+EMA-Sink mechanism. Rather than discarding evicted frames, EMA-Sink maintains compressed global states Si
+
+> ∗
+
+in the KV-cache through an exponential moving average. When frame xi−w is evicted from the sliding window, its key-value pair ( Ki−w, V i−w) is continuously fused into the compressed sink states Si
+
+> ∗
+
+:
+
+Si 
+
+> K
+
+= α · Si−1 
+
+> K
+
++ (1 − α) · Ki−w, (4) 
+
+Si 
+
+> V
+
+= α · Si−1 
+
+> V
+
++ (1 − α) · V i−w. (5) Here α ∈ (0 , 1) is the momentum decay factor controlling compression rate, providing smooth temporal compression where recent information dominates while preserving a fad-ing memory of distant history. During attention computa-tion [73], we prepend the compressed sink states to the local window context: 
+
+Ki 
+
+> global
+
+= Si 
+
+> K
+
+; Ki−w+1: i, (6) 
+
+V i 
+
+> global
+
+= Si 
+
+> V
+
+; V i−w+1: i, (7) where Ki−w+1: i and V i−w+1: i represent the key and value states from the current sliding window. This formulation al-lows each query to attend to both the fine-grained local con-text and the coarse-grained global history, effectively break-ing the information bottleneck of the fixed window size. To handle the spatial-temporal nature of video while maintain-ing causal relationships, we employ a rotary position em-bedding (ROPE) [68] when calculating attention. The po-sition encoding is applied causally, ensuring that each posi-tion can only attend to previous positions in the sequence. 
+
+## 3.3. Rewarded distribution matching distillation 
+
+Problem formulation. DMD [90, 92] offers an effective framework for converting multi-step diffusion models into efficient single-step generators by enforcing alignment be-tween the fake and real distributions: 
+
+JDMD = Ep(c)pfake (x0|c)
+
+h
+
+log pfake (x0|c)
+
+preal (x0|c)
+
+i
+
+. (8) Despite its success in preserving sample fidelity, DMD has a fundamental limitation: it treats all regions of the tar-get distribution uniformly, lacking any mechanism to pri-oritize high-quality outputs according to task-specific met-rics. This becomes particularly problematic in video gen-eration, where models progressively produce increasingly static frames during training. This observation motivates a key question: Can we incorporate motion awareness into the distillation process while maintaining distributional fi-delity? We address this challenge by integrating RL prin-ciples [70] to bias the distillation toward high-reward re-gions of the output space, thereby generating content with enhanced properties without sacrificing data fidelity. 
+
+Re-DMD mechanism. We introduce Rewarded Distribu-tion Matching Distillation (Re-DMD), which reweights the 34388 Ours Long Live Self Forcing CausVid SkyReels V2 
+
+Prompt: A kangaroo wearing boxing gloves, sparring with a punching bag in a gym. 
+
+t=0s t=10s t=20s t=30s t=40s t=50s t=60s Figure 4. Qualitative comparison on dynamic complexity of long video generation. Reward Forcing excels in both text alignment and motion dynamics while baselines exhibit diminished dynamics and weaker alignment. 
+
+distribution matching objective according to sample motion quality. Our approach builds on the Reward-Weighted Re-gression framework [17, 39, 46, 57], which reformulates the reinforcement learning problem as probabilistic inference via the Expectation-Maximization (EM) algorithm [54]. In the E-step [54, 57], we solve Eq. (3) as a constrained optimization problem, obtaining the optimal solution: 
+
+p(x0|c) = 1
+
+Z(c) q(x0|c) exp 
+
+ r(x0, c)
+
+β
+
+
+
+, (9) where Z(c) = P 
+
+> x0
+
+p(x0|c) exp( r(x0,c) 
+
+> β
+
+).We assign the distributions in Eq. (3) as q = p′ 
+
+> fake
+
+and p = p′
+
+> real
+
+.In the M-step [54, 57], we project the nonparametric op-timal model p = p′ 
+
+> real
+
+onto the parametric model by maxi-mizing expected log-likelihood Eq. (3) with respect to pfake :
+
+JRe-DMD = Ep(c)p′
+
+> fake (x0|c)
+
+h exp( r(x0, c)/β )
+
+Z(c) log pfake (x0|c)
+
+preal (x0|c)
+
+i
+
+.
+
+(10) 
+
+Computing the probability density to estimate this loss is generally intractable. However, when training the generator via gradient descent, we only need to obtain the gradient with respect to θ. By differentiating Eq. (10), we obtain: 
+
+∇θ JRe-DMD =Et
+
+
+
+∇θ Epc
+
+> fake (xt)
+
+h exp( rc(xt)/β )
+
+Z(c) log pc
+
+> fake
+
+(xt)
+
+pc
+
+> real
+
+(xt)
+
+i 
+
+≈ − Et
+
+ Z
+
+exp( rc(xt)/β ) · (sreal (Ψ( Gθ (ϵ), t ), t )
+
+− sfake (Ψ( Gθ (ϵ), t ), t )) dGθ (ϵ)
+
+dθ dϵ
+
+
+
+.
+
+(11) 
+
+where ϵ is random Gaussian noise, and Gθ is a generator parameterized by θ. sreal and sfake represent the score func-tions trained on the data and the generator’s output distri-bution, respectively, using a denoising objective. In addi-tion, rc(xt) is estimated by rc(x0). This approach stabi-lizes training and accelerates convergence by bypassing the intractable normalization constant and alleviating the need to compute the reward function’s gradient. 
+
+## 3.4. Efficiency analysis 
+
+Theoretical properties. The EMA-Sink enables token eviction in O(1) time with low overhead. While attention remains O(w2) in window size, it becomes independent of sequence length. The differentiable EMA enables gra-dient propagation through compression, supporting end-to-end learning. The Re-DMD objective implicitly optimizes a constrained reward maximization problem (maximizing expected reward under a distribution matching constraint), ensuring systematic quality improvement without distribu-tional collapse. Notably, our approach avoids typical RL computational costs: the reward serves as a static weighting factor, eliminating backpropagation through reward models and preventing instability from noisy reward gradients. 
+
+Real-time long video inference. Long video generation faces quadratic complexity with dense causal attention, hin-dering real-time synthesis. Local window attention con-fines complexity to window size, independent of sequence length. With KV cache scaling by window dimension rather than video length, smaller windows accelerate inference and significantly improve efficiency. 34389 Ours Long Live Self Forcing CausVid SkyReels V2         
+
+> Prompt: A dramatic underwater photograph captures a man performing an intense drumming session.
+> t=0s t=10s t=20s t=30s t=40s t=50s t=60s Figure 5. Qualitative comparison on long-range temporal consistency. Reward Forcing maintains superior coherence over long-horizon, while baselines suffer from noticeable quality degradation and inconsistency over time.
+
+# 4. Experiments 
+
+Implementation details. Reward Forcing is built upon Wan2.1-T2V-1.3B [75] to generate 5-second videos at 
+
+832 ×480 resolution. The model is first trained on 16k ODE solution pairs sampled from the base model, initialized with causal attention masking, following CausVid [93]. Text prompts are drawn from the filtered and LLM-augmented VidProM [76] dataset. We use VideoAlign’s [46] motion quality as the reward function with β = 12 . During train-ing, denoising is applied chunk-wise using 3 latent frames per chunk, with denoising steps set to [1000, 750, 500, 250] and an attention window size of 9. Training runs for 600 steps on 64 H200 GPUs with a total batch size of 64 (˜ 3hours). The AdamW optimizer is adopted with learning rates of 2.0 × 10 −6 for the generator Gθ and 4.0 × 10 −7
+
+for the fake score sfake , updating the generator every 5 steps and adjusting the fake score sfake accordingly. 
+
+## 4.1. Comparison with state-of-the-art 
+
+Short video generation. We generate 5-second videos using 946 official VBench [32, 33] prompts rewrited us-ing Qwen/Qwen2.5-7B-Instruct [1] following Self Forc-ing [31], each sampled with 5 different seeds for compre-hensive quality assessment. We benchmark our method against relevant open-source video generation models of comparable scale, including LTXVideo [14], Wan2.1 [75], SkyReels-V2 [8], MAGI-1 [72], CausVid [93], NOVA [14], Pyramid Flow [34], Self Forcing [31], LongLive [86], and Rolling Forcing [47]. The overall score of VBench com-                                                               
+
+> Table 1. Short video performance comparison with baselines.
+> The comparison includes representative open-source models of comparable scale. Best results in bold , second-best underlined. Model Params FPS ↑VBench evaluation scores ↑
+> Total Quality Semantic
+> Diffusion
+> LTX-Video [14] 1.9B 8.98 80.00 82.30 70.79 Wan-2.1 [75] 1.3B 0.78 84.26 85.30 80.09
+> Autoregressive
+> SkyReels-V2 [8] 1.3B 0.49 82.67 84.70 74.53 MAGI-1 [72] 4.5B 0.19 79.18 82.04 67.74 NOVA [14] 0.6B 0.88 80.12 80.39 79.05 Pyramid Flow [34] 2B 6.7 81.72 84.74 69.62 CausVid [93] 1.3B 17.0 82.88 83.93 78.69 Self Forcing [31] 1.3B 17.0 83.80 84.59 80.64 LongLive [86] 1.3B 20.7 83.22 83.68 81.37
+> Rolling Forcing [47] 1.3B 17.5 81.22 84.08 69.78 Ours 1.3B 23.1 84.13 84.84 81.32
+
+prises both quality and semantic components. As shown in Tab. 1, our method achieves an overall score of 84.13 on the 5-second clips, surpassing all existing baselines and demonstrating superior video generation quality. Notably, our approach employs the smallest attention window while achieving the fastest inference speed among all compared methods. Specifically, we attain a real-time generation speed of 23.1 FPS, representing a 47 .14 × speedup over SkyReels-V2 and a 1.36 × speedup over Self Forcing. 34390 Table 2. Long video performance comparison with key baselines. The best results are highlighted in bold .Model VBench Long Evaluation Scores ↑ Drift ↓ Qwen3-VL Score ↑                                                                
+
+> Total Subject Background Smoothness Dynamic Aesthetic Imaging Quality Visual Dynamic Text
+> Diffusion Forcing
+> SkyReels-V2 [8] 75.94 96.43 96.59 98.91 39.86 50.76 58.65 7.315 3.30 3.05 2.70
+> Distilled Causal
+> CausVid [93] 77.78 97.92 96.62 98.47 27.55 58.39 67.77 2.906 4.66 3.16 3.32 Self Forcing [31] 79.34 97.10 96.03 98.48 54.94 54.40 67.61 5.075 3.89 3.44 3.11 LongLive [86] 79.53 97.96 96.50 98.79 35.54 57.81 69.91 2.531 4.79 3.81 3.98 Ours 81.41 97.26 96.05 98.88 66.95 57.47 70.06 2.505 4.82 4.18 4.04
+
+Long video generation. Qualitative analysis of the re-sults confirms the effectiveness of our approach. Specif-ically, Figure 4 illustrates its capability to produce more dynamic sequences for long video generation, and Fig-ure 5 validates its improved temporal consistency. For long video quantitative evaluation, we use the first 128 prompts from MovieGen (consistent with CausVid [93]), extending generation duration to 60 seconds. We employ VBenchLong [33] metrics, including subject consistency, background consistency, motion smoothness, dynamic de-gree, aesthetic quality, and imaging quality, normalized and weighted using standard VBench [32] coefficients to com-pute the total score. To quantify drift in long video genera-tion, we compute the standard deviation of imaging qual-ity across 30 segments (2 seconds each) from 60-second videos. As shown in Tab. 2, our method achieves a total score of 81.41, significantly surpassing the state-of-the-art baseline LongLive (79.53). Notably, we observe substantial improvement in the dynamic metric (66.95), representing an 88.38% boost in dynamic amplitude while minimizing quality drift, demonstrating our method’s effectiveness with comparable performance on other metrics. Additionally, we employ Qwen3-VL-235B-A22B-Instruct [1] to evaluate long video generation quality at 55–60 seconds, assessing visual quality, motion dynamics, and text alignment (see more details in the supplements). Each of the 128 videos is scored from 1 to 5, with averaged results showing our model achieves the best performance across all three met-rics. We also include a user study for comprehensive com-parison in the supplementary material, which demonstrates that our method consistently outperforms all key baselines. 
+
+## 4.2. Ablation studies 
+
+Impact of EMA-Sink and Re-DMD. We show the effec-tiveness of Reward Forcing through qualitative and quan-titative comparisons. Qualitatively, as presented in Fig. 6, our method maintains smooth transitions and high dy-namism when generating 850–950 frames (approximately 1 minute), with clearly perceptible fluidity between consec-                                                                         
+
+> Table 3. Ablation studies on key components. The best results for the “Improvement” module are indicated in bold .Model VBench Evaluation Scores ↑Drift ↓
+> Background Smooth Dynamic Quality
+> Improvement
+> Ours 95.07 98.82 64.06 70.57 2.51 w/o Re-DMD 95.85 98.91 43.75 71.42 1.77
+> w/o EMA 95.61 98.64 35.15 70.50 2.65 w/o Sink 94.94 98.56 51.56 69.92 5.08
+> Impact of αα= 0 .99 95.90 98.96 65.15 70.81 2.52
+> α= 0 .995.80 99.09 63.15 71.37 3.23
+> α= 0 .594.57 98.89 64.37 71.11 3.78
+> Impact of ββ= 1 95.14 98.31 54.68 71.73 2.63
+> β= 2 /395.02 98.46 60.93 70.61 1.91
+> β= 1 /394.94 98.43 58.59 69.29 2.02
+> β= 1 /592.40 96.40 94.53 68.26 3.13
+
+utive frames. Without Re-DMD training, long video gener-ation preserves high consistency with the initial frame and smooth scene transitions, but exhibits significantly reduced dynamism with the dynamic score drops from 64.06 to 43.75 ( Tab. 3). As illustrated in Fig. 6, removing the EMA Sink module results in considerable inconsistency with the first frame and minimal dynamism, reflected quantitatively by declining motion smoothness (98.91 to 98.64 in Tab. 3) and dynamic score (43.75 to 35.15). Ablating the sink token leads to noticeable quality degradation. 
+
+Impact of EMA update weight α. An appropriately EMA coefficient α ensures smooth scene transitions in long videos, while a suitable α value effectively balances motion fluidity and temporal consistency. In our implementation, α
+
+is set to 9e−3. We can observe from Tab. 3 that α = 0 .99 
+
+achieves a motion smoothness of 98.96 with a correspond-ing drift of 2.52. Conversely, reducing α to 0.9 improves motion smoothness to 99.09 but increases drift to 3.23. 34391 Ours w/o Re-DMD w/o EMA Sink w/o Sink Token frame=0 frame=850 frame=900 frame=950 quality drift stiff transition, low dynamics smooth transition, low dynamics smooth transition, high dynamics 
+
+> ⋯⋯⋯⋯
+> Ours Self Forcing Long Live
+> Self Forcing Long Live Ours
+
+Figure 6. (Left) Ablation study on our proposed module, showing qualitative improvement. (Right) Top : Reward Forcing training leads to a steady rise in the dynamic score. Bottom : The plot of attention size versus FPS underscores the source of our inference efficiency. 
+
+Impact of reward weight β. The parameter β modu-lates the reward term’s influence, with smaller values as-signing higher reward weight. As illustrated in Tab. 3, an excessively small β (e.g., 1/5) yields an overly high dy-namic score (94.53) at the expense of background consis-tency (92.40), motion smoothness (96.40), and image qual-ity (68.26). Conversely, an overly large β (e.g., 1) produces an insufficient dynamic score (54.68). Therefore, we select 
+
+β = 1 /2 to optimally balance these metrics. 
+
+## 4.3. Analysis 
+
+Dynamic enhancement of Re-DMD. We employ the VBench dynamic score (averaged over the first 128 prompts) to evaluate training effectiveness. An inspection of Fig. 6 reveals that the dynamic score increases steadily with training time while requiring modest computational resources (under 200 GPU hours). Our method surpasses LongLive (high consistency, low dynamism) after only 100 GPU hours and exceeds Self-Forcing (high dynamism, se-vere drift) after 150 GPU hours. Our model achieves high dynamism while maintaining strong consistency. 
+
+Impact of attention window size. The attention window size is a critical factor affecting the speed of real-time gener-ation. Figure 6 demonstrates that inference FPS is inversely proportional to the size of the attention window. 
+
+Interactive video generation. As shown in Fig. 7, our method supports interactive video generation, allowing users to modify prompts during generation to control output content. This is achieved by clearing the previous cross-attention cache and recomputing it with the new prompt. 0~5s: An empty glass on a rustic wooden table. 5~10s: Dark coffee streams into the empty glass. 
+
+Figure 7. Interactive video generation. Reward Forcing supports real-time prompt interaction with seamless transitions. 
+
+Our EMA Sink mechanism ensures seamless prompt tran-sitions while maintaining high temporal consistency. 
+
+# 5. Conclusion 
+
+We presented Reward Forcing, which tackles the problem of motion stagnation in efficient streaming video genera-tion. Our solution is built on two pillars: the EMA-Sink mechanism, which dynamically maintains context to pre-vent over-dependence on initial frames and ensures long-term coherence, and Re-DMD, which enhances motion dynamics by prioritizing high-reward samples during dis-tillation. Our experiments confirmed that the proposed method achieves state-of-the-art performance on standard benchmarks. By successfully balancing high visual fidelity with strong dynamic motion, Reward Forcing enables high-quality streaming video generation in real-time. This work establishes a new benchmark for performance and effi-ciency in generating dynamic, interactive virtual worlds. 34392 6. Acknowledgments 
+
+This work was supported by the National Major Science and Technology Projects (the grant number 2022ZD0117000) and the National Natural Science Foundation of China (grant number 62202426). We thank Shanghai Institute for Mathematics and Interdisciplinary Sciences (SIMIS) for their financial support. This research was funded by SIMIS under grant number [SIMIS-ID-2025-AD]. The authors are grateful for the resources and facilities provided by SIMIS, which were essential for the completion of this work. This work was supported by Ant Group Research Intern Program and Ant Group Postdoctoral Programme. 
+
+# References 
+
+[1] Shuai Bai, Keqin Chen, Xuejing Liu, Jialin Wang, Wenbin Ge, Sibo Song, Kai Dang, Peng Wang, Shijie Wang, Jun Tang, Humen Zhong, Yuanzhi Zhu, Mingkun Yang, Zhao-hai Li, Jianqiang Wan, Pengfei Wang, Wei Ding, Zheren Fu, Yiheng Xu, Jiabo Ye, Xi Zhang, Tianbao Xie, Zesen Cheng, Hang Zhang, Zhibo Yang, Haiyang Xu, and Jun-yang Lin. Qwen2.5-vl technical report. arXiv preprint arXiv:2502.13923 , 2025. 6, 7 [2] Philip J. Ball, Jakob Bauer, Frank Belletti, Bethanie Brown-field, Ariel Ephrat, Shlomi Fruchter, Agrim Gupta, Kris-tian Holsheimer, Aleksander Holynski, Jiri Hron, Christos Kaplanis, Marjorie Limont, Matt McGill, Yanko Oliveira, Jack Parker-Holder, Frank Perbet, Guy Scully, Jeremy Shar, Stephen Spencer, Omer Tov, Ruben Villegas, Emma Wang, Jessica Yung, Cip Baetu, Jordi Berbel, David Bridson, Jake Bruce, Gavin Buttimore, Sarah Chakera, Bilva Chan-dra, Paul Collins, Alex Cullum, Bogdan Damoc, Vibha Dasagi, Maxime Gazeau, Charles Gbadamosi, Woohyun Han, Ed Hirst, Ashyana Kachra, Lucie Kerley, Kristian Kjems, Eva Knoepfel, Vika Koriakin, Jessica Lo, Cong Lu, Zeb Mehring, Alex Moufarek, Henna Nandwani, Vale-ria Oliveira, Fabio Pardo, Jane Park, Andrew Pierson, Ben Poole, Helen Ran, Tim Salimans, Manuel Sanchez, Igor Saprykin, Amy Shen, Sailesh Sidhwani, Duncan Smith, Joe Stanton, Hamish Tomlinson, Dimple Vijaykumar, Luyu Wang, Piers Wingfield, Nat Wong, Keyang Xu, Christopher Yew, Nick Young, Vadim Zubov, Douglas Eck, Dumitru Er-han, Koray Kavukcuoglu, Demis Hassabis, Zoubin Ghara-mani, Raia Hadsell, A¨ aron van den Oord, Inbar Mosseri, Adrian Bolton, Satinder Singh, and Tim Rockt¨ aschel. Ge-nie 3: A new frontier for world models. 2025. 1 [3] Andreas Blattmann, Tim Dockhorn, Sumith Kulal, Daniel Mendelevitch, Maciej Kilian, Dominik Lorenz, Yam Levi, Zion English, Vikram Voleti, Adam Letts, et al. Stable video diffusion: Scaling latent video diffusion models to large datasets. arXiv preprint arXiv:2311.15127 , 2023. 6 [4] Tim Brooks, Bill Peebles, Connor Holmes, Will DePue, Yufei Guo, Li Jing, David Schnurr, Joe Taylor, Troy Luh-man, Eric Luhman, Clarence Ng, Ricky Wang, and Aditya Ramesh. Video generation models as world simulators. 2024. 1, 6 [5] Hengyuan Cao, Yutong Feng, Biao Gong, Yijing Tian, Yun-hong Lu, Chuang Liu, and Bin Wang. Dimension-reduction attack! video generative models are experts on controllable image synthesis. arXiv preprint arXiv:2505.23325 , 2025. 6 [6] Hengyuan Cao, Yunhong Lu, Qichao Wang, Tiexiang Li, Xiaoyin Xu, and Min Zhang. Adversarial self flow match-ing: Few-steps image generation with straight flows, 2025. 6[7] Boyuan Chen, Diego Mart´ ı Mons´ o, Yilun Du, Max Sim-chowitz, Russ Tedrake, and Vincent Sitzmann. Diffusion forcing: Next-token prediction meets full-sequence diffu-sion. Advances in Neural Information Processing Systems ,37:24081–24125, 2024. 2, 6 [8] Guibin Chen, Dixuan Lin, Jiangping Yang, Chunze Lin, Junchen Zhu, Mingyuan Fan, Hao Zhang, Sheng Chen, Zheng Chen, Chengcheng Ma, et al. Skyreels-v2: Infinite-length film generative model. arXiv preprint arXiv:2504.13074 , 2025. 2, 6, 7 [9] Nan Chen, Mengqi Huang, Yihao Meng, and Zhen-dong Mao. Longanimation: Long animation genera-tion with dynamic global-local memory. arXiv preprint arXiv:2507.01945 , 2025. 6 [10] Xinyuan Chen, Yaohui Wang, Lingjun Zhang, Shaobin Zhuang, Xin Ma, Jiashuo Yu, Yali Wang, Dahua Lin, Yu Qiao, and Ziwei Liu. Seine: Short-to-long video diffu-sion model for generative transition and prediction. In The Twelfth International Conference on Learning Representa-tions , 2023. 6 [11] Jiale Cheng, Ruiliang Lyu, Xiaotao Gu, Xiao Liu, Ji-azheng Xu, Yida Lu, Jiayan Teng, Zhuoyi Yang, Yuxiao Dong, Jie Tang, et al. Vpo: Aligning text-to-video gen-eration models with prompt optimization. arXiv preprint arXiv:2503.20491 , 2025. 6 [12] Justin Cui, Jie Wu, Ming Li, Tao Yang, Xiaojie Li, Rui Wang, Andrew Bai, Yuanhao Ban, and Cho-Jui Hsieh. Self-forcing++: Towards minute-scale high-quality video gener-ation. arXiv preprint arXiv:2510.02283 , 2025. 1, 2 [13] Karan Dalal, Daniel Koceja, Jiarui Xu, Yue Zhao, Shihao Han, Ka Chun Cheung, Jan Kautz, Yejin Choi, Yu Sun, and Xiaolong Wang. One-minute video generation with test-time training. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 17702–17711, 2025. 6 [14] Haoge Deng, Ting Pan, Haiwen Diao, Zhengxiong Luo, Yufeng Cui, Huchuan Lu, Shiguang Shan, Yonggang Qi, and Xinlong Wang. Autoregressive video generation with-out vector quantization. arXiv preprint arXiv:2412.14169 ,2024. 6 [15] Xueji Fang, Liyuan Ma, Zhiyang Chen, Mingyuan Zhou, and Guo-jun Qi. Inflvg: Reinforce inference-time con-sistent long video generation with grpo. arXiv preprint arXiv:2505.17574 , 2025. 6 [16] Ruili Feng, Han Zhang, Zhantao Yang, Jie Xiao, Zhilei Shu, Zhiheng Liu, Andy Zheng, Yukun Huang, Yu Liu, and Hongyang Zhang. The matrix: Infinite-horizon world generation with real-time moving control. arXiv preprint arXiv:2412.03568 , 2024. 6 34393 [17] Hiroki Furuta, Heiga Zen, Dale Schuurmans, Aleksandra Faust, Yutaka Matsuo, Percy Liang, and Sherry Yang. Im-proving dynamic object interactions in text-to-video gener-ation with ai feedback. arXiv preprint arXiv:2412.02617 ,2024. 5, 6 [18] Chongkai Gao, Haozhuo Zhang, Zhixuan Xu, Zhehao Cai, and Lin Shao. Flip: Flow-centric generative planning as general-purpose manipulation world model. arXiv preprint arXiv:2412.08261 , 2024. 6 [19] Jianxiong Gao, Zhaoxi Chen, Xian Liu, Jianfeng Feng, Chenyang Si, Yanwei Fu, Yu Qiao, and Ziwei Liu. Longvie: Multimodal-guided controllable ultra-long video genera-tion. arXiv preprint arXiv:2508.03694 , 2025. 2, 6 [20] Yu Gao, Haoyuan Guo, Tuyen Hoang, Weilin Huang, Lu Jiang, Fangyuan Kong, Huixia Li, Jiashi Li, Liang Li, Xi-aojie Li, et al. Seedance 1.0: Exploring the boundaries of video generation models. arXiv preprint arXiv:2506.09113 ,2025. 6 [21] Yuchao Gu, Weijia Mao, and Mike Zheng Shou. Long-context autoregressive video modeling with next-frame pre-diction. arXiv preprint arXiv:2503.19325 , 2025. 2 [22] Yuwei Guo, Ceyuan Yang, Ziyan Yang, Zhibei Ma, Zhi-jie Lin, Zhenheng Yang, Dahua Lin, and Lu Jiang. Long context tuning for video generation. arXiv preprint arXiv:2503.10589 , 2025. 6 [23] Haoran He, Yang Zhang, Liang Lin, Zhongwen Xu, and Ling Pan. Pre-trained video generative models as world simulators. arXiv preprint arXiv:2502.07825 , 2025. 6 [24] Yingqing He, Tianyu Yang, Yong Zhang, Ying Shan, and Qifeng Chen. Latent video diffusion models for high-fidelity long video generation. arXiv preprint arXiv:2211.13221 , 2022. 6 [25] Roberto Henschel, Levon Khachatryan, Hayk Poghosyan, Daniil Hayrapetyan, Vahram Tadevosyan, Zhangyang Wang, Shant Navasardyan, and Humphrey Shi. Stream-ingt2v: Consistent, dynamic, and extendable long video generation from text. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 2568– 2577, 2025. 2, 6 [26] Jonathan Ho, Ajay Jain, and Pieter Abbeel. Denoising dif-fusion probabilistic models. Advances in neural informa-tion processing systems , 33:6840–6851, 2020. 3 [27] Jonathan Ho, William Chan, Chitwan Saharia, Jay Whang, Ruiqi Gao, Alexey Gritsenko, Diederik P Kingma, Ben Poole, Mohammad Norouzi, David J Fleet, et al. Ima-gen video: High definition video generation with diffusion models. arXiv preprint arXiv:2210.02303 , 2022. 6 [28] Jonathan Ho, Tim Salimans, Alexey Gritsenko, William Chan, Mohammad Norouzi, and David J Fleet. Video dif-fusion models. Advances in neural information processing systems , 35:8633–8646, 2022. 6 [29] Wenyi Hong, Ming Ding, Wendi Zheng, Xinghan Liu, and Jie Tang. Cogvideo: Large-scale pretraining for text-to-video generation via transformers. arXiv preprint arXiv:2205.15868 , 2022. 6 [30] Panwen Hu, Nan Xiao, Feifei Li, Yongquan Chen, and Rui Huang. A reinforcement learning-based automatic video editing method using pre-trained vision-language model. In 
+
+Proceedings of the 31st ACM International Conference on Multimedia , pages 6441–6450, 2023. 6 [31] Xun Huang, Zhengqi Li, Guande He, Mingyuan Zhou, and Eli Shechtman. Self forcing: Bridging the train-test gap in autoregressive video diffusion. arXiv preprint arXiv:2506.08009 , 2025. 2, 3, 4, 6, 7, 1, 5 [32] Ziqi Huang, Yinan He, Jiashuo Yu, Fan Zhang, Chenyang Si, Yuming Jiang, Yuanhan Zhang, Tianxing Wu, Qingyang Jin, Nattapol Chanpaisit, Yaohui Wang, Xinyuan Chen, Limin Wang, Dahua Lin, Yu Qiao, and Ziwei Liu. VBench: Comprehensive benchmark suite for video generative mod-els. In Proceedings of the IEEE/CVF Conference on Com-puter Vision and Pattern Recognition , 2024. 6, 7, 5 [33] Ziqi Huang, Fan Zhang, Xiaojie Xu, Yinan He, Jiashuo Yu, Ziyue Dong, Qianli Ma, Nattapol Chanpaisit, Chenyang Si, Yuming Jiang, Yaohui Wang, Xinyuan Chen, Ying-Cong Chen, Limin Wang, Dahua Lin, Yu Qiao, and Zi-wei Liu. VBench++: Comprehensive and versatile bench-mark suite for video generative models. arXiv preprint arXiv:2411.13503 , 2024. 6, 7 [34] Yang Jin, Zhicheng Sun, Ningyuan Li, Kun Xu, Hao Jiang, Nan Zhuang, Quzhe Huang, Yang Song, Yadong Mu, and Zhouchen Lin. Pyramidal flow matching for efficient video generative modeling. arXiv preprint arXiv:2410.05954 ,2024. 2, 6 [35] Tero Karras, Miika Aittala, Timo Aila, and Samuli Laine. Elucidating the design space of diffusion-based generative models. Advances in neural information processing sys-tems , 35:26565–26577, 2022. 3 [36] Jisoo Kim, Wooseok Seo, Junwan Kim, Seungho Park, Sooyeon Park, and Youngjae Yu. Vip: Iterative online pref-erence distillation for efficient video diffusion models. In 
+
+Proceedings of the IEEE/CVF International Conference on Computer Vision , pages 17235–17245, 2025. 6 [37] Diederik P Kingma and Max Welling. Auto-encoding vari-ational bayes. arXiv preprint arXiv:1312.6114 , 2013. 6 [38] Weijie Kong, Qi Tian, Zijian Zhang, Rox Min, Zuozhuo Dai, Jin Zhou, Jiangfeng Xiong, Xin Li, Bo Wu, Jian-wei Zhang, et al. Hunyuanvideo: A systematic frame-work for large video generative models. arXiv preprint arXiv:2412.03603 , 2024. 6 [39] Kimin Lee, Hao Liu, Moonkyung Ryu, Olivia Watkins, Yuqing Du, Craig Boutilier, Pieter Abbeel, Mohammad Ghavamzadeh, and Shixiang Shane Gu. Aligning text-to-image models using human feedback. arXiv preprint arXiv:2302.12192 , 2023. 5 [40] Wuyang Li, Wentao Pan, Po-Chien Luan, Yang Gao, and Alexandre Alahi. Stable video infinity: Infinite-length video generation with error recycling. arXiv preprint arXiv:2510.09212 , 2025. 2 [41] Bin Lin, Yunyang Ge, Xinhua Cheng, Zongjian Li, Bin Zhu, Shaodong Wang, Xianyi He, Yang Ye, Shenghai Yuan, Liuhan Chen, et al. Open-sora plan: Open-source large video generation model. arXiv preprint arXiv:2412.00131 ,2024. 6 [42] Shanchuan Lin, Ceyuan Yang, Hao He, Jianwen Jiang, Yuxi Ren, Xin Xia, Yang Zhao, Xuefeng Xiao, and Lu Jiang. 34394 Autoregressive adversarial post-training for real-time inter-active video generation. arXiv preprint arXiv:2506.09350 ,2025. 2 [43] Wenfeng Lin, Renjie Chen, Boyuan Liu, Shiyue Yan, Ruoyu Feng, Jiangchuan Wei, Yichen Zhang, Yimeng Zhou, Chao Feng, Jiao Ran, et al. Contentv: Efficient train-ing of video generation models with limited compute. arXiv preprint arXiv:2506.05343 , 2025. 6 [44] Zhiqiu Lin, Siyuan Cen, Daniel Jiang, Jay Karhade, Hewei Wang, Chancharik Mitra, Tiffany Ling, Yuhan Huang, Sifan Liu, Mingyu Chen, et al. Towards understanding cam-era motions in any video. arXiv preprint arXiv:2504.15376 ,2025. 6 [45] Jie Liu, Gongye Liu, Jiajun Liang, Yangguang Li, Jiaheng Liu, Xintao Wang, Pengfei Wan, Di Zhang, and Wanli Ouyang. Flow-grpo: Training flow matching models via online rl. arXiv preprint arXiv:2505.05470 , 2025. 2 [46] Jie Liu, Gongye Liu, Jiajun Liang, Ziyang Yuan, Xiaokun Liu, Mingwu Zheng, Xiele Wu, Qiulin Wang, Wenyu Qin, Menghan Xia, et al. Improving video generation with hu-man feedback. arXiv preprint arXiv:2501.13918 , 2025. 2, 5, 6 [47] Kunhao Liu, Wenbo Hu, Jiale Xu, Ying Shan, and Shijian Lu. Rolling forcing: Autoregressive long video diffusion in real time. arXiv preprint arXiv:2509.25161 , 2025. 2, 6 [48] Runtao Liu, Haoyu Wu, Ziqiang Zheng, Chen Wei, Yingqing He, Renjie Pi, and Qifeng Chen. Videodpo: Omni-preference alignment for video diffusion generation. In Proceedings of the Computer Vision and Pattern Recog-nition Conference , pages 8009–8019, 2025. 2, 6 [49] Renzhi Lu, Zonghe Shao, Yuemin Ding, Ruijuan Chen, Dongrui Wu, Housheng Su, Tao Yang, Fumin Zhang, Jun Wang, Yang Shi, et al. Discovery of the reward function for embodied reinforcement learning agents. Nature Commu-nications , 16(1):11064, 2025. 6 [50] Yu Lu, Yuanzhi Liang, Linchao Zhu, and Yi Yang. Free-long: Training-free long video generation with spectral-blend temporal attention. Advances in Neural Information Processing Systems , 37:131434–131455, 2024. 6 [51] Yunhong Lu, Qichao Wang, Hengyuan Cao, Xierui Wang, Xiaoyin Xu, and Min Zhang. Inpo: Inversion preference optimization with reparametrized ddim for efficient diffu-sion model alignment. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 28629– 28639, 2025. 2 [52] Yunhong Lu, Qichao Wang, Hengyuan Cao, Xiaoyin Xu, and Min Zhang. Smoothed preference optimization via renoise inversion for aligning diffusion models with var-ied human preferences. arXiv preprint arXiv:2506.02698 ,2025. 2 [53] Yintai Ma, Diego Klabjan, and Jean Utke. Video to video generative adversarial network for few-shot learning based on policy gradient. arXiv preprint arXiv:2410.20657 , 2024. 6[54] T.K. Moon. The expectation-maximization algorithm. 
+
+IEEE Signal Processing Magazine , 13(6):47–60, 1996. 5 [55] Alexander Quinn Nichol and Prafulla Dhariwal. Improved denoising diffusion probabilistic models. In International conference on machine learning , pages 8162–8171. PMLR, 2021. 3 [56] William Peebles and Saining Xie. Scalable diffusion mod-els with transformers. In Proceedings of the IEEE/CVF international conference on computer vision , pages 4195– 4205, 2023. 1, 6 [57] Jan Peters and Stefan Schaal. Reinforcement learning by reward-weighted regression for operational space control. In Proceedings of the 24th International Conference on Ma-chine Learning , page 745–750, New York, NY, USA, 2007. Association for Computing Machinery. 5 [58] Adam Polyak, Amit Zohar, Andrew Brown, Andros Tjan-dra, Animesh Sinha, Ann Lee, Apoorv Vyas, Bowen Shi, Chih-Yao Ma, Ching-Yao Chuang, et al. Movie gen: A cast of media foundation models. arXiv preprint arXiv:2410.13720 , 2024. 1 [59] Mihir Prabhudesai, Russell Mendonca, Zheyang Qin, Ka-terina Fragkiadaki, and Deepak Pathak. Video diffu-sion alignment via reward gradients. arXiv preprint arXiv:2407.08737 , 2024. 2, 6 [60] Yiran Qin, Zhelun Shi, Jiwen Yu, Xijun Wang, En-shen Zhou, Lijun Li, Zhenfei Yin, Xihui Liu, Lu Sheng, Jing Shao, et al. Worldsimbench: Towards video gen-eration models as world simulators. arXiv preprint arXiv:2410.18072 , 2024. 2 [61] Haonan Qiu, Menghan Xia, Yong Zhang, Yingqing He, Xintao Wang, Ying Shan, and Ziwei Liu. Freenoise: Tuning-free longer video diffusion via noise rescheduling. 
+
+arXiv preprint arXiv:2310.15169 , 2023. 6 [62] Alec Radford, Jong Wook Kim, Chris Hallacy, Aditya Ramesh, Gabriel Goh, Sandhini Agarwal, Girish Sastry, Amanda Askell, Pamela Mishkin, Jack Clark, et al. Learn-ing transferable visual models from natural language super-vision. In International conference on machine learning ,pages 8748–8763. PmLR, 2021. 6 [63] Rafael Rafailov, Archit Sharma, Eric Mitchell, Christo-pher D Manning, Stefano Ermon, and Chelsea Finn. Direct preference optimization: Your language model is secretly a reward model. Advances in neural information processing systems , 36:53728–53741, 2023. 2 [64] Olaf Ronneberger, Philipp Fischer, and Thomas Brox. U-net: Convolutional networks for biomedical image segmen-tation. In International Conference on Medical image com-puting and computer-assisted intervention , pages 234–241. Springer, 2015. 6 [65] Joonghyuk Shin, Zhengqi Li, Richard Zhang, Jun-Yan Zhu, Jaesik Park, Eli Schechtman, and Xun Huang. Motion-stream: Real-time video generation with interactive motion controls. arXiv preprint arXiv:2511.01266 , 2025. 2 [66] Uriel Singer, Adam Polyak, Thomas Hayes, Xi Yin, Jie An, Songyang Zhang, Qiyuan Hu, Harry Yang, Oron Ashual, Oran Gafni, et al. Make-a-video: Text-to-video generation without text-video data. arXiv preprint arXiv:2209.14792 ,2022. 6 [67] Kiwhan Song, Boyuan Chen, Max Simchowitz, Yilun Du, Russ Tedrake, and Vincent Sitzmann. History-guided video diffusion. arXiv preprint arXiv:2502.06764 , 2025. 2, 6 34395 [68] Jianlin Su, Murtadha Ahmed, Yu Lu, Shengfeng Pan, Wen Bo, and Yunfeng Liu. Roformer: Enhanced transformer with rotary position embedding. Neurocomputing , 568: 127063, 2024. 4 [69] Yanxiao Sun, Jiafu Wu, Yun Cao, Chengming Xu, Yabiao Wang, Weijian Cao, Donghao Luo, Chengjie Wang, and Yanwei Fu. Swiftvideo: A unified framework for few-step video generation through trajectory-distribution alignment. 
+
+arXiv preprint arXiv:2508.06082 , 2025. 6 [70] R.S. Sutton and A.G. Barto. Reinforcement learning: An introduction. IEEE Transactions on Neural Networks , 9(5): 1054–1054, 1998. 2, 3, 4 [71] Meituan LongCat Team, Xunliang Cai, Qilong Huang, Zhuoliang Kang, Hongyu Li, Shijun Liang, Liya Ma, Siyu Ren, Xiaoming Wei, Rixu Xie, et al. Longcat-video techni-cal report. arXiv preprint arXiv:2510.22200 , 2025. 6 [72] Hansi Teng, Hongyu Jia, Lei Sun, Lingzhi Li, Maolin Li, Mingqiu Tang, Shuai Han, Tianning Zhang, WQ Zhang, Weifeng Luo, et al. Magi-1: Autoregressive video genera-tion at scale. arXiv preprint arXiv:2505.13211 , 2025. 2, 3, 6[73] Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N Gomez, Łukasz Kaiser, and Illia Polosukhin. Attention is all you need. Advances in neural information processing systems , 30, 2017. 4, 6 [74] Ruben Villegas, Mohammad Babaeizadeh, Pieter-Jan Kin-dermans, Hernan Moraldo, Han Zhang, Mohammad Taghi Saffar, Santiago Castro, Julius Kunze, and Dumitru Erhan. Phenaki: Variable length video generation from open do-main textual description. arXiv preprint arXiv:2210.02399 ,2022. 6 [75] Team Wan, Ang Wang, Baole Ai, Bin Wen, Chaojie Mao, Chen-Wei Xie, Di Chen, Feiwu Yu, Haiming Zhao, Jianx-iao Yang, et al. Wan: Open and advanced large-scale video generative models. arXiv preprint arXiv:2503.20314 , 2025. 1, 6 [76] Wenhao Wang and Yi Yang. Vidprom: A million-scale real prompt-gallery dataset for text-to-video diffusion models. 
+
+Advances in Neural Information Processing Systems , 37: 65618–65642, 2024. 6 [77] Yaohui Wang, Xinyuan Chen, Xin Ma, Shangchen Zhou, Ziqi Huang, Yi Wang, Ceyuan Yang, Yinan He, Jiashuo Yu, Peiqing Yang, et al. Lavie: High-quality video generation with cascaded latent diffusion models. International Jour-nal of Computer Vision , 133(5):3059–3078, 2025. 6 [78] Yibin Wang, Yuhang Zang, Hao Li, Cheng Jin, and Jiaqi Wang. Unified reward model for multimodal understanding and generation. arXiv preprint arXiv:2503.05236 , 2025. 6 [79] Thadd¨ aus Wiedemer, Yuxuan Li, Paul Vicol, Shixi-ang Shane Gu, Nick Matarese, Kevin Swersky, Been Kim, Priyank Jaini, and Robert Geirhos. Video mod-els are zero-shot learners and reasoners. arXiv preprint arXiv:2509.20328 , 2025. 1 [80] Jie Wu, Yu Gao, Zilyu Ye, Ming Li, Liang Li, Hanzhong Guo, Jie Liu, Zeyue Xue, Xiaoxia Hou, Wei Liu, et al. Rewarddance: Reward scaling in visual generation. arXiv preprint arXiv:2509.08826 , 2025. 6 [81] Guangxuan Xiao, Yuandong Tian, Beidi Chen, Song Han, and Mike Lewis. Efficient streaming language models with attention sinks. arXiv preprint arXiv:2309.17453 , 2023. 3 [82] Zhening Xing, Gereon Fox, Yanhong Zeng, Xingang Pan, Mohamed Elgharib, Christian Theobalt, and Kai Chen. Live2diff: Live stream translation via uni-directional attention in video diffusion models. arXiv preprint arXiv:2407.08701 , 2024. 6 [83] Jiazheng Xu, Yu Huang, Jiale Cheng, Yuanming Yang, Jiajun Xu, Yuan Wang, Wenbo Duan, Shen Yang, Qun-lin Jin, Shurun Li, et al. Visionreward: Fine-grained multi-dimensional human preference learning for image and video generation. arXiv preprint arXiv:2412.21059 ,2024. 2, 6 [84] Zeyue Xue, Jie Wu, Yu Gao, Fangyuan Kong, Lingting Zhu, Mengzhao Chen, Zhiheng Liu, Wei Liu, Qiushan Guo, Weilin Huang, et al. Dancegrpo: Unleashing grpo on visual generation. arXiv preprint arXiv:2505.07818 , 2025. 6 [85] An Yang, Anfeng Li, Baosong Yang, Beichen Zhang, Binyuan Hui, Bo Zheng, Bowen Yu, Chang Gao, Chengen Huang, Chenxu Lv, et al. Qwen3 technical report. arXiv preprint arXiv:2505.09388 , 2025. 2 [86] Shuai Yang, Wei Huang, Ruihang Chu, Yicheng Xiao, Yuyang Zhao, Xianbang Wang, Muyang Li, Enze Xie, Yingcong Chen, Yao Lu, et al. Longlive: Real-time interactive long video generation. arXiv preprint arXiv:2509.22622 , 2025. 2, 3, 6, 7, 1, 5 [87] Zhuoyi Yang, Jiayan Teng, Wendi Zheng, Ming Ding, Shiyu Huang, Jiazheng Xu, Yuanming Yang, Wenyi Hong, Xiaohan Zhang, Guanyu Feng, et al. Cogvideox: Text-to-video diffusion models with an expert transformer. arXiv preprint arXiv:2408.06072 , 2024. 6 [88] Hidir Yesiltepe, Tuna Han Salih Meral, Adil Kaan Akan, Kaan Oktay, and Pinar Yanardag. Infinity-rope: Action-controllable infinite video generation emerges from autore-gressive self-rollout. arXiv preprint arXiv:2511.20649 ,2025. 2 [89] Shengming Yin, Chenfei Wu, Huan Yang, Jianfeng Wang, Xiaodong Wang, Minheng Ni, Zhengyuan Yang, Linjie Li, Shuguang Liu, Fan Yang, et al. Nuwa-xl: Diffusion over diffusion for extremely long video generation. arXiv preprint arXiv:2303.12346 , 2023. 6 [90] Tianwei Yin, Micha¨ el Gharbi, Taesung Park, Richard Zhang, Eli Shechtman, Fredo Durand, and Bill Freeman. Improved distribution matching distillation for fast image synthesis. Advances in neural information processing sys-tems , 37:47455–47487, 2024. 2, 3, 4 [91] Tianwei Yin, Micha¨ el Gharbi, Richard Zhang, Eli Shecht-man, Fredo Durand, William T Freeman, and Taesung Park. One-step diffusion with distribution matching distillation. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 6613–6623, 2024. 2 [92] Tianwei Yin, Micha¨ el Gharbi, Richard Zhang, Eli Shecht-man, Fr´ edo Durand, William T Freeman, and Taesung Park. One-step diffusion with distribution matching distillation. In CVPR , 2024. 3, 4 [93] Tianwei Yin, Qiang Zhang, Richard Zhang, William T Freeman, Fredo Durand, Eli Shechtman, and Xun Huang. 34396 From slow bidirectional to fast autoregressive video dif-fusion models. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 22963–22974, 2025. 2, 3, 6, 7, 1, 5 [94] Hangjie Yuan, Shiwei Zhang, Xiang Wang, Yujie Wei, Tao Feng, Yining Pan, Yingya Zhang, Ziwei Liu, Samuel Al-banie, and Dong Ni. Instructvideo: Instructing video dif-fusion models with human feedback. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 6463–6474, 2024. 2, 6 [95] Hangjie Yuan, Weihua Chen, Jun Cen, Hu Yu, Jingyun Liang, Shuning Chang, Zhihui Lin, Tao Feng, Pengwei Liu, Jiazheng Xing, et al. Lumos-1: On autoregressive video generation from a unified model perspective. arXiv preprint arXiv:2507.08801 , 2025. 2, 6 [96] Hui Zhang, Zuxuan Wu, Zhen Xing, Jie Shao, and Yu-Gang Jiang. Adadiff: Adaptive step selection for fast diffusion. 
+
+arXiv preprint arXiv:2311.14768 , 2023. 2 [97] Jiacheng Zhang, Jie Wu, Weifeng Chen, Yatai Ji, Xuefeng Xiao, Weilin Huang, and Kai Han. Onlinevpo: Align video diffusion model with online video-centric preference opti-mization. arXiv preprint arXiv:2412.15159 , 2024. 2 [98] Lvmin Zhang and Maneesh Agrawala. Packing input frame context in next-frame prediction models for video genera-tion. arXiv preprint arXiv:2504.12626 , 2(3):5, 2025. 2, 6 [99] Kaifeng Zhao, Gen Li, and Siyu Tang. Dartcon-trol: A diffusion-based autoregressive motion model for real-time text-driven motion control. arXiv preprint arXiv:2410.05260 , 2024. 6 [100] Min Zhao, Guande He, Yixiao Chen, Hongzhou Zhu, Chongxuan Li, and Jun Zhu. Riflex: A free lunch for length extrapolation in video diffusion transformers. arXiv preprint arXiv:2502.15894 , 2025. 6 34397

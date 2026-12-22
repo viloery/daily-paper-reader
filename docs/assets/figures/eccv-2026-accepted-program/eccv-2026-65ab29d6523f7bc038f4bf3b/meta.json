@@ -1,0 +1,78 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-65ab29d6523f7bc038f4bf3b/fig-001.webp",
+      "caption": "",
+      "page": 1,
+      "index": 1,
+      "width": 3126,
+      "height": 2426
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-65ab29d6523f7bc038f4bf3b/fig-002.webp",
+      "caption": "",
+      "page": 5,
+      "index": 2,
+      "width": 6259,
+      "height": 3087
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-65ab29d6523f7bc038f4bf3b/fig-003.webp",
+      "caption": "",
+      "page": 7,
+      "index": 3,
+      "width": 4415,
+      "height": 1982
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-65ab29d6523f7bc038f4bf3b/fig-004.webp",
+      "caption": "",
+      "page": 10,
+      "index": 4,
+      "width": 3003,
+      "height": 2243
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-65ab29d6523f7bc038f4bf3b/fig-005.webp",
+      "caption": "",
+      "page": 12,
+      "index": 5,
+      "width": 2964,
+      "height": 2475
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-65ab29d6523f7bc038f4bf3b/fig-006.webp",
+      "caption": "",
+      "page": 13,
+      "index": 6,
+      "width": 2649,
+      "height": 2220
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-65ab29d6523f7bc038f4bf3b/fig-007.webp",
+      "caption": "",
+      "page": 13,
+      "index": 7,
+      "width": 2653,
+      "height": 2197
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-65ab29d6523f7bc038f4bf3b/fig-008.webp",
+      "caption": "",
+      "page": 14,
+      "index": 8,
+      "width": 3223,
+      "height": 1585
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-65ab29d6523f7bc038f4bf3b/fig-009.webp",
+      "caption": "",
+      "page": 15,
+      "index": 9,
+      "width": 4466,
+      "height": 2342
+    }
+  ]
+}

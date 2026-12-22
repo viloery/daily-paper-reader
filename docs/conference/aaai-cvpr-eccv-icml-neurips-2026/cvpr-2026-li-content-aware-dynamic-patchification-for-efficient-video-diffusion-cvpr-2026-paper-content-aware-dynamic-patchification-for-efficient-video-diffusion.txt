@@ -1,0 +1,278 @@
+Title: Content-Aware Dynamic Patchification for Efficient Video Diffusion
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Li_Content-Aware_Dynamic_Patchification_for_Efficient_Video_Diffusion_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:52:58 GMT
+
+Number of Pages: 10
+
+Markdown Content:
+# Content-Aware Dynamic Patchification for Efficient Video Diffusion 
+
+# Sheng Li 1,* Connelly Barnes 2 Mamshad Nayeem Rizve 3 Hongwu Peng 2 Zhengang Li 3
+
+# Ohi Dibua 2 Alireza Ganjdanesh 3 Xulong Tang 1 Yan Kang 2 Yifan Gong 21University of Pittsburgh 2Adobe Research 3Adobe 
+
+> shl188@pitt.edu
+
+# Abstract 
+
+Diffusion Transformers (DiTs) achieve strong video gen-eration performance but suffer from prohibitive computa-tion cost due to dense spatiotemporal tokenization. Most existing works rely on uniform patchification, tokenizing non-overlapping spatiotemporal with a fixed patch size re-gardless of the underlying content. This content-agnostic tokenization results in substantial redundant computation, especially in visually simple or static areas. To address this inefficiency while preserving the video generation qual-ity, we propose DynaPatch, a fine-grained dynamic patchi-fication framework that adaptively selects patch sizes for each spatiotemporal region based on content complex-ity. A lightweight router predicts patch sizes directly from the latents encoded by 3D Variational Autoencoder (VAE), and is jointly optimized with the diffusion model through diffusion loss, an attention-guided saliency align-ment loss, and a token-budget regularizer. Learnable patchify/unpatchify layers integrate seamlessly with stan-dard DiT backbones, allowing flexible tokenization with-out architectural changes. Experiments demonstrate that DynaPatch can effectively reduce redundant computations while preserving fine details, achieving 1.3–1.8 × accelera-tion with minimal quality degradation. On VBench, DynaP-atch attains a Total Score of 83.42 at 30% token reduction, significantly outperforming prior patchification and token pruning approaches. These results indicate that content-aware patchification offers an effective direction for effi-cient and scalable video diffusion. Project page: https: //shengli99.github.io/DynaPatch/ .
+
+# 1. Introduction 
+
+Diffusion Transformers (DiTs) [22] have recently emerged as a powerful alternative to U-Net–based diffusion models [25], demonstrating superior scalability, stronger inductive flexibility, and improved performance across large-scale im-
+
+> *Work done while interning at Adobe.
+
+age and video generation benchmarks. However, extend-ing DiTs to video generation significantly increases their computational overhead. The spatiotemporal tokenization of dense video frames leads to quadratic attention cost and large feedforward overhead. As a result, despite the strong performance, current video DiT models remain computa-tionally prohibitive in practical settings. For instance, gen-erating a 5-second 720p video with HunyuanVideo model on 8 × A100 GPUs takes more than 300 seconds [13]. Reducing the number of tokens processed by the DiT is a direct and effective way to mitigate the computation cost. In current video diffusion pipelines, tokens are ob-tained by patchifying the low-dimensional spatiotemporal latents produced by a 3D Variational Autoencoder (VAE). Prior works have explored token reduction strategies such as token merging or pruning [2, 15–17], either merging a fixed proportion of similar tokens or discarding tokens that are less important, which are all conducted after the token creation phase. Another potential solution is to reduce the tokens at the token creation stage itself. However, most ex-isting works rely on fixed and uniform patchification strate-gies, which partition every frame into fixed-size and fixed-density tokens. This content-agnostic tokenization treats static backgrounds, smooth regions, and low-motion areas with the same granularity as highly dynamic or semantically rich regions, producing a substantial number of redundant tokens across space and time. The inherent variations of the visual content for real-world videos motivate the design of adaptive mechanisms that adjust patch sizes based on the content complexity. Lumina-Video [19] and FlexiDiT [1] introduce timestep-level routing strategies. CAT (Content-Adaptive Tokeniza-tion) [26] instead determines a global patch size based on text prompt complexity score predicted by a large language model (LLM). But these approaches all assign a single patch size to a whole image/frame or the whole timestep, neglecting the fine-grained spatial and temporal variability of real-world video content. Beyond these coarse-grained approaches, some methods consider spatial variation by as-signing patch sizes at the region level. APT (Adaptive This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 35936 Patch Sizing) [4] partitions the image into regions and se-lects patch sizes based on per-region entropy, but the re-liance on entropy makes the routing process highly heuris-tic. D 2iT [12] similarly computes entropy-based patch-size maps and further introduces a trainable router to automate patch selection. However, the router is supervised entirely by heuristic entropy labels and is not jointly optimized with the generative objective, limiting its ability to make routing decisions that benefit the diffusion process. To overcome these limitations, we introduce DynaPatch, a fine-grained, content-aware dynamic patchification frame-work that is jointly optimized with the diffusion process. Unlike prior methods that rely on heuristic entropy signals, prompt-level complexity, or coarse timestep-level schedul-ing, DynaPatch performs region-wise adaptive patchifica-tion directly on the spatiotemporal latent representations produced by the 3D VAE encoder. At the core of our ap-proach is a lightweight trainable router that predicts patch sizes for each latent region based on its local visual and motion characteristics. These routing decisions guide a set of learnable patchify and unpatchify layers, which embed each region into token embeddings of different granulari-ties before DiT processing and reconstruct the latent feature map back to the full resolution afterward. Specifically, the router is trained end-to-end with the diffusion model using a combination of (i) the standard diffusion denoising loss, (ii) an attention-guidance loss that aligns routing with DiT’s learned saliency patterns, and (iii) a token-budget regular-ization that encourages efficient yet flexible patch alloca-tions. This joint optimization enables the router to learn patchification strategies that are directly informed by gen-erative objectives rather than heuristic proxies. As a re-sult, DynaPatch effectively reduces token numbers while preserves fine details where needed, enabling efficient DiT-based text-to-video (T2V) generation with strong fidelity and spatial–temporal coherence. To suimmarize, our main contribution in this paper are: • We introduce DynaPatch, a content-aware patchification framework that adaptively selects patch sizes based on the spatiotemporal complexity, overcoming the coarse or heuristic routing used in prior approaches. • We design a lightweight router that operates on spa-tiotemporal latents and is jointly optimized with three effective loss terms, including the diffusion loss, an attention-guidance loss that aligns patch assignments with DiT’s salient regions, and a token-budget regularizer that enforces computational efficiency. • Our framework integrates seamlessly with exist-ing DiT-based video diffusion models via learnable patchify/unpatchify layers, enabling flexible tokenization without architectural modifications to the DiT backbone. • Extensive experiments show that DynaPatch delivers significant acceleration while preserving visual fidelity. Specifically, compared to baseline, which always choose finest patch size, DynaPatch achieves 1.5 × speedup with a VBench Total Score of 83.42 (vs. 83.61 by baseline). Moreover, compared to other patchification and token pruning methods FlexiDiT, D 2iT, and SPViT, DynaPatch consistently outperforms them by achieving significantly higher VBench scores under all token reduction rates. 
+
+# 2. Background and Motivation 
+
+2.1. Diffusion-based Generative Models 
+
+Diffusion models have become the leading paradigm for generative modeling [5, 31], formulated as an iterative de-noising process that transforms Gaussian noise into data samples [9, 27]. Modern systems typically adopt the La-tent Diffusion Model (LDM) framework [24], where gener-ation occurs in the latent space for improved efficiency. As transformer architectures gained traction across vision and language [3, 8] tasks, they were quickly adopted in diffu-sion frameworks. DiTs cast denoising as a sequence mod-eling task over patch tokens [22], enabling stronger global context integration and better performance at high resolu-tions [7, 33]. Building on these advances, diffusion models have been extended from images to videos [10, 13, 32]. Video generation introduces a temporal dimension that requires simultaneously modeling appearance, motion, and long-range cross-frame coherence. The number of tokens grows rapidly with video resolution and lengths, leading to sub-stantial memory and compute demands. For DiT-based video models in particular, self-attention must operate over thousands of spatiotemporal tokens, making efficiency a critical bottleneck for scaling video diffusion to longer du-rations and higher fidelity [6, 21, 30]. Patch Size               
+
+> (2,2,2)
+> Patch Size
+> (1,2,2)
+> Patch Size
+> (1,4,4)
+> Tokenize
+> ……
+> 4x tokens 1x tokens 2x tokens
+> …
+> Figure 1. Illustration of different patch sizes. 35937 Encode
+> 3D VAE
+> Encoder Router
+> Patchify Layer ①
+> Patch Size: (1,2,2)
+> Patchify Layer ②
+> Patch Size: (2,2,2)
+> Patchify Layer ③
+> Patch Size: (1,4,4)
+> …… Input Visual and Prompt Token Embeddings N x DiT Blocks
+> Unpatchify Layer ①
+> Patch Size: (1,2,2)
+> Unpatchify Layer ②
+> Patch Size: (2,2,2)
+> Unpatchify Layer ③
+> Patch Size: (1,4,4)
+> …
+> 3D VAE
+> Decoder
+> Output Visual Token Embeddings after DiT Processing
+> ………………
+> ……………
+> “Holographic butterflies ……
+> ”
+
+Figure 2. Overall workflow of our DynaPatch design during inference. Each small square in the latent representation indicates a (1 , 2, 2) 
+
+latent patch, which is the by-default patch size in baseline model. 
+
+2.2. Dynamic Patchification 
+
+Visual content often exhibits varying complexity across spa-tial and temporal dimensions. Some regions contain rich de-tails or motion, while others remain simple or static. Treat-ing all regions equally therefore wastes computation. This motivates dynamic patchification, where the size of the spa-tial or spatiotemporal patches is adapted to the local content. In DiTs, patchification converts image or video latents into non-overlapping patches, each projected into a token. Smaller patches preserve finer detail but lead to more to-kens and higher computation while larger patches reduce cost at the expense of fewer details. For example, a (1 , 2, 2) 
+
+(temporal, height, width) patch produces four times as many tokens as a (1 , 4, 4) patch, as shown in Figure 1. Adaptive patch sizes therefore provide a direct mechanism to balance representational detail and computational efficiency. Lumina-Video [19] and FlexiDiT [1] vary patch sizes across diffusion timesteps. Large patches are adopted for higher timesteps and small patches for lower timesteps based on the assumption that early denoising captures global structure. CAT [26] selects a single patch size for an entire sample based on a text-prompt complexity estimate. These methods demonstrate the value of adaptive patchi-fication, but assign a uniform patch size across the whole frame or the whole timestep, overlooking spatial and tem-poral variation. A line of recent works determines patch sizes in a finer granularity based on image-space entropy. APT [4] parti-tions an image into regions, computes per-region entropy, and assigns larger patches to low-entropy areas. D 2iT [12] extends this idea by training a router to predict region-wise patch sizes, supervised by the entropy map. Though the router is learnable, its supervision only relies on entropy heuristics without involving the generative objective. These limitations motivate a finer-grained, content-aware dynamic patchfication approach. Our goal is to learn a router that selects patch sizes for different spatiotemporal regions and is trained jointly with the diffusion objective. By coupling routing decisions to generative feedback, the model can better allocate computation where it matters. In this work, we focus on DiT-based T2V generation. 
+
+# 3. Dynamic Patchification Design 
+
+To enable fine-grained, content-aware patchification in video DiTs, we propose DynaPatch, a lightweight frame-work that adaptively selects patch sizes for each spatiotem-poral region. The key component is a trainable router that predicts region-wise patch sizes from the noisy video la-tent. As shown in Figure 2, the router takes the latent rep-resentation produced by the 3D VAE encoder and outputs a patch-size map. Guided by this map, the patchify layers em-bed each region into tokens with the appropriate patch size, which are then processed by the DiT blocks for denoising. Afterward, the unpatchify layers restore the token sequence to the original spatiotemporal resolution so that the 3D VAE decoder can reconstruct the video. This step ensures that the output remains aligned with the decoder’s expected resolu-tion. We next present the routing mechanism, followed by the training methodology for the router. 
+
+3.1. Routing Mechanism 
+
+This section describes the routing mechanism in DynaP-atch, including the router architecture, its inputs and out-puts, and key implementation choices such as patchify lay-ers and positional encoding. 
+
+3.1.1. Router Architecture 
+
+The patchification router is a lightweight three-layer MLP with a hidden dimension of 1024. We adopt MLP as the architecture as it provides sufficient capacity to capture re-gional semantics while remaining computationally efficient. Compared to single linear projection, the multilayer design introduces higher representational power for modeling local dependencies. In contrast to attention-based alternatives, it 35938 Avg Reduction Rate Noise Level Decreasing 
+
+> More coarse patches are learned to be used for high noise levels Figure 3. Token reduction rate across denoising steps. Results are averaged over sampled videos.
+
+avoids the quadratic token-to-token attention computation, leading to a more efficient routing process. In our experi-ments, this MLP design consistently produces accurate and stable routing decisions across different video samples. 
+
+3.1.2. Inputs to the Router 
+
+The router operates directly on the latent features produced by the 3D VAE encoder (Figure 2). These latents contain spatial and temporal context aggregated during encoding, which enables the router to assess the importance of dif-ferent regions more effectively. The latent map is parti-tioned into fixed-size spatiotemporal regions. The size of each region is determined according to the coarsest patch granularity among all candidate patch sizes. For example, with candidate patch sizes {(1 , 2, 2) , (2 , 2, 2) , (1 , 4, 4) }, the router input region is shaped as (2 , 4, 4) . This ensures that every region can be routed flexibly to any patch size during adaptive patchification. Our router does not take the timestep as an explicit in-put. The rationale behind this is that our router processes the noisy latent directly, so the noise level, which correlates with the denoising timestep, is already encoded in its input. As a result, the router naturally selects coarser patches at early noisy stages and finer patches as denoising progresses (Figure 3), without requiring explicit timestep embeddings. 
+
+3.1.3. Router Outputs and Decision Space 
+
+For each region, the router outputs a discrete choice among three patch sizes: (1 , 2, 2) , (2 , 2, 2) , and (1 , 4, 4) . This set provides a practical range of spatiotemporal granular-ity while keeping the decision space manageable. Larger patches (e.g., (2 , 8, 8) ) produce over-coarse representations and hurt temporal consistency, and are rarely selected even when included. Using a small, well-chosen set keeps rout-ing stable and efficient. We validate this design choice through ablation studies presented in supplementary mate-rial (Section 10). 
+
+3.1.4. Important Design Choices Patchify and unpatchify layers. The patchify and un-patchify layers (both of which are single-layer linear layers) in our design facilitate the conversion between latent fea-ture maps and token embeddings at different patchification granularities. As shown in Figure 2, each patchify and un-patchify layer is responsible for a specific patch size. Based on the routing decisions, the patchify layers embed the la-tent representations into token embeddings. After DiT pro-cessing, the unpatchify layers project the token embeddings back to latent representations, restoring the latent feature map to its original spatiotemporal resolution. These layers are fully learnable and are jointly trained with the Router and DiT backbone during training. 
+
+Handling positional embedding. Handling positional embeddings properly is crucial in dynamic patchification, as each token embedding may correspond to a different number of latent pixels due to varying patch sizes. With-out proper alignment of positional information, tokens from different patch sizes might lose their spatiotemporal rela-tionships, which could affect the diffusion model’s ability to generate coherent outputs. In our design, positional encodings are initially gener-ated at the finest granularity (1 , 2, 2) and cover the entire spatiotemporal grid. For coarser patches, their positional encodings are obtained by averaging the positional encod-ings of the finer-grained patches within them. For a coarse patch, its positional encoding P E coarse is given by: 
+
+P E coarse = 1
+
+N
+
+> N
+
+X
+
+> i=1
+
+P E fine ,i , (1) where N is the number of finest-grained patches within this coarse patch. For instance, a (1 , 4, 4) patch receives its posi-tional encoding by averaging the encodings of its four con-stituent (1 , 2, 2) patches. This method ensures that tokens from different patch sizes share a consistent positional space while preserving their relative spatiotemporal positions in the input. 
+
+3.2. Training Methodology for the Router 
+
+In this section, we introduce the training methodology for the router, a critical part of our DynaPatch design that ensures the router can effectively predict routing de-cisions, optimizing computation costs while maintaining high-quality generation outputs. The training of the router is guided by three key princi-ples (illustrated in Figure 4) to ensure its efficient and effec-tive functioning: i) Diffusion Loss: The DiT denoising loss is used not only to guide the training of the DiT but also to guide the routing decisions, ensuring efficient computation while maintaining high-quality outputs. ii) Attention Map Guidance: An attention map guidance loss is introduced to ensure the router makes semantically meaningful routing decisions. This loss encourages the router to align its rout-ing decisions with the salient regions identified by the DiT 35939 Encode   
+
+> Attention Guidance Loss
+> DiT Blocks
+> Router
+> Diffusion Loss
+> …
+> Extract and Detach
+> Budget Loss
+> Target Token Budget
+> ①②③
+> Patchify
+> Layers
+> Clean Video Sample
+
+Figure 4. Illustration of router training objectives, including ➀
+
+Diffusion loss, ➁ Attention Guidance Loss, and ➂ Budget Loss. The fire icon indicates that the router, patchify layers, and DiT blocks are actively being trained. 
+
+attention maps, thereby prioritizing important regions when assigning finer patch sizes. iii) Token Budget Loss: A token budget loss is introduced to regularize the router’s patchifi-cation decisions, ensuring the total number of input tokens after routing stays close to the target budget. This prevents the over-selection of either coarse or fine-grained patches. The overall training objective is therefore the sum of these three losses: 
+
+Ltotal = Ldiffusion + λattn Lattn-guided + λbudget Lbudget , (2) where Ldiffusion is the standard diffusion loss, Lattn-guided is the attention map guidance loss, Lbudget is the token budget regularization loss, and λ is a loss balance coefficient. 
+
+3.2.1. Diffusion Loss and Differentiable Routing 
+
+The diffusion loss plays a vital role in training the router jointly with the diffusion model. The diffusion loss guides the router’s predictions to ensure that the routing decisions help maintain high-quality outputs. However, since the routing decisions are discrete, a differentiable relaxation 
+
+Straight-Through Gumbel-Softmax [11] is applied to enable the joint training of the router and DiT backbone. Below are the details of the differentiable routing. First, for each input region, the router predicts raw scores (logits) S ∈ RK for each patch size, where K represents the number of patch size candidates. The Gumbel-Softmax dis-tribution is then applied to the logits, which is a continuous approximation to the categorical distribution. This distri-bution introduces Gumbel noise to the logits, encouraging exploration of all possible choices. The Gumbel-Softmax output is computed as: 
+
+ysoft = Softmax 
+
+ S + gτ
+
+
+
+, (3) where ysoft represents the soft probabilities for each patch size, g is the sampled Gumbel noise, and τ is the temper-ature parameter that controls the sharpness of the softmax distribution. After getting the soft probabilities ysoft , in the forward pass, the router selects the patch size by argmax( ysoft ),and the corresponding one-hot hard decision is defined as: 
+
+yhard = one hot  argmax( ysoft ). However, since yhard is non-differentiable, the Straight-Through Estimator (STE) is applied to allow gradients to flow through the discrete rout-ing decision during backpropagation. The STE is formu-lated as: 
+
+ySTE = yhard − (ysoft )detached + ysoft , (4) where ySTE has the same value as yhard in the forward pass, representing the final routing decision. Specifically, to propagate the gradient from the diffusion loss back to the router, before DiT processing, the token embedding is multiplied by ySTE [selected index ], where selected index 
+
+corresponds to the patch size chosen by the router (i.e., the index of the maximum probability in ysoft ). Conse-quently, the diffusion loss can be back-propagated to the router through the undetached ysoft . It is also important to emphasize that in our design, ySTE behaves as a one-hot vec-tor for the selected patch size, meaning the value at the se-lected index ySTE [selected index ] is 1. This ensures that during the forward pass, the signal of the input token em-bedding is not reduced. 
+
+Temperature Schedule. The temperature τ in the Gumbel-Softmax distribution controls the smoothness of the selec-tion process. A higher τ allows for more exploration of routing decisions, while a lower τ leads to more determin-istic selections. In our experiments, the temperature sched-ule follows a linear decay based on the training progress, allowing for exploration in the early stages and more deter-ministic routing decisions as training progresses. The tem-perature schedule is expressed as: 
+
+τcurrent = max (τmin , τ initial ×
+
+
+
+1 − step total steps 
+
+
+
+), (5) where τinitial = 1 is the starting temperature, τmin = 0 .2 is the minimum temperature, step is the current training step, and total steps is the total number of training steps. This linear decay enables gradual refinement of routing decisions throughout training. 
+
+3.2.2. Attention Map Guidance 
+
+To ensure that the routing decisions are semantically mean-ingful, we introduce an attention map guidance loss that injects semantic priors into router training. We use the at-tention map from the DiT blocks as the source of supervi-sion because (i) attention is highly effective in highlighting salient foreground regions [18], and (ii) it is lightweight to 35940 (a) 
+
+> (b) Figure 5. (a) Video sample with the regional attention map from averaging all layers and heads. (b) Regional attention map using the selected layer–head pairs.
+
+extract in diffusion models. Since the router operates at a coarse spatial granularity (e.g., input resolution (2 , 4, 4) ), each routing unit corresponds to a spatiotemporal region that contains multiple latent tokens. For example, when the finest patch size (1 , 2, 2) is used, that routing region covers eight underlying tokens. To obtain a region-level attention map, we aggregate the token-level attention scores within each region, yielding a regional attention map reflecting how much other tokens attend to that spatiotemporal region. The goal of this guidance is to encourage regions with higher semantic importance to be assigned finer patch sizes. To achieve this, we align the router’s soft probability for selecting the finest patch size ( (1 , 2, 2) ) with the normalized regional attention map, where the cosine similarity is used to measure the alignment: 
+
+Lattn-guided = 1 − Cosine (y(1 ,2,2)  
+
+> soft
+
+, attention map ). (6) Using the soft probability and STE enables gradients to flow back to the router (see Eq. 3 and Eq. 4), ensuring that the router learns to assign finer patches to high-attention re-gions and thus makes semantically meaningful routing de-cisions. Importantly, the attention map guidance loss is ap-plied only to the router. The DiT parameters are not updated by this loss, ensuring that routing mechanism does not in-fluence or distort the native attention patterns that the DiT model learns during diffusion. 
+
+Selecting reliable attention maps. Selecting reliable at-tention maps is crucial for providing effective guidance. A na¨ ıve approach is to average the attention scores across all layers and heads. While this works in many cases, we ob-serve that such averaging can occasionally produce incon-sistent or noisy attention patterns. As shown in Figure 5(a), the averaged attention map in the left example accurately highlights salient regions, whereas the right example fails to reflect meaningful semantics. To obtain a more robust and semantically aligned re-gional attention map, we employ a data-driven layer–head selection strategy. We randomly sample 100 videos and ex-tract their saliency maps using an off-the-shelf saliency de-tector (U2-Net [23]). For each video, we compute the sim-ilarity between its saliency map and the attention maps of all DiT layers (with head-wise averages), and select the top four layers with the highest similarity. Within these lay-ers, we further evaluate every attention head individually and select the top four heads based on their similarity to the saliency maps. The attention maps from these selected layer–head pairs are used to construct the regional attention map for supervision. As shown in Figure 5(b), using these selected layers and heads recovers semantically meaningful attention patterns even for challenging cases, confirming the effectiveness of our approach. 
+
+Timestep-level constraint. Furthermore, higher diffu-sion timesteps contain highly noisy latent representations, resulting in unstable and uninformative attention patterns. To avoid misleading the router, the attention guidance loss is enabled only for lower timesteps (e.g., t < 500 for train-ing with T=1000). 
+
+3.2.3. Token Budget Loss 
+
+To prevent the router from selecting only fine-grained or only coarse-grained patch sizes, we introduce a token bud-get loss to regularize the router during training according to a target token budget. The input token count ratio is cal-culated as the number of tokens after patchification rout-ing compared to the baseline, where all patches are of size 
+
+(1 , 2, 2) . However, since directly counting the tokens after routing is not differentiable, we approximate this count us-ing the soft probabilities ysoft (see Equation 3 and Section 3.2.1 for details of ysoft ), which are differentiable and allow gradient flow to the router during training. Thus, the token budget loss is defined as: 
+
+Lbudget = 1
+
+N
+
+> N
+
+X
+
+> i=1
+
+X
+
+> k
+
+
+
+y(k) 
+
+> soft ,i
+
+· Ck
+
+
+
+− rtarget 
+
+!2
+
+, (7) where N is the number of routing regions, y(k) 
+
+> soft ,i
+
+represents the soft probability of selecting a patch of size k at region 
+
+i, Ck is the cost ratio for this patch size k compared to the baseline (e.g., the cost ratio for a (1,4,4) patch compared to a (1,2,2) baseline patch would be Ck = 14 ), and rtarget is the target token budget ratio. The summation is taken over all patch sizes k. This loss term regularizes the router to maintain the token count after routing closes to the desired token budget, without rigidly enforcing a fixed selection ra-tio. This provides the router with the flexibility to adjust the token count according to the varying complexity of the content. 35941 Table 1. Evaluation of different patchification and token pruning approaches on VBench. The full results on all evaluation dimensions of VBench are in the supplementary material (Section 11). Token Reduction Rate Method Total Score ↑ Quality Score ↑ Semantic Score ↑ Speedup ↑                                                    
+
+> Baseline 83.61 84.87 78.59 1.0x 20% FlexiDiT [1] 81.80 83.22 76.10 1.3x D2iT [12] 81.84 83.42 75.51 1.2x SPViT [14] 81.23 82.95 74.36 1.3x DynaPatch (Ours) 83.56 84.79 78.62 1.3x 30% FlexiDiT [1] 80.25 82.02 73.19 1.5x D2iT [12] 81.08 82.85 74.02 1.4x SPViT [14] 79.20 81.21 71.18 1.5x DynaPatch (Ours) 83.42 84.68 78.36 1.5x 40% FlexiDiT [1] 79.67 81.94 70.60 1.8x D2iT [12] 78.38 80.12 71.44 1.7x SPViT [14] 78.34 80.30 70.51 1.7x DynaPatch (Ours) 82.19 83.92 75.29 1.8x
+
+# 4. Evaluation 
+
+4.1. Experimental Setup 
+
+Model, dataset, and platform. We use the internal Adobe video diffusion model as our base model, which contains 2B parameters, 28 DiT blocks, and adopts a sampling schedule of 50 timesteps. In supplementary material (Section 8), we also provide results on the public Wan2.1 model [29]. Both the DiT backbone and our routing module are trained for 20,000 steps on the Adobe internal video–text dataset com-prising 19M video–text pairs, using a training batch size of 16. Unless otherwise specified, all generated videos are at a resolution of 360p. We additionally provide experiments at higher output resolutions in the supplementary material (Section 6). All quantitative comparisons in this section fol-low the standardized evaluation protocol of VBench . We ad-ditionally report results on another metric in the supplemen-tary material (Section 7). All experiments are conducted on a compute cluster equipped with 8 ×A100 (80GB) GPUs. 
+
+Implementation Details. For implementation, we em-pirically set the loss-balancing coefficients in our training objective (see Eq. 2) to λattn = λbudget = 0 .5. In the de-fault model configuration, DiT operates with a fixed patch size of (1 , 2, 2) , which is commonly used in existing video diffusion frameworks. In contrast, DynaPatch introduces three patch sizes, (1 , 2, 2) , (2 , 2, 2) , and (1 , 4, 4) , enabling the model to exploit both spatial and temporal redundancy through fine-grained, region-wise dynamic patchification. We compare DynaPatch to two representative dynamic patchification methods: D 2iT [12] and FlexiDiT [1] and one representative token pruning method: SPViT [14]. D2iT computes an entropy map over VAE latents and routes each spatial region to fine- or coarse-grained processing based on entropy, with higher-entropy regions receiving finer granu-larity. FlexiDiT performs timestep-level routing by using coarser patch in early denoising steps and switching to a finer patch in later timesteps. SPViT performs token prun-ing by using attention scores to estimate token importance and pruning low-importance tokens. In our text-to-video setting, however, tokens are not physically removed but only skipped during computation [20], as the latent struc-ture (i.e., resolution) needs to remain intact for the down-stream VAE decoding process. 
+
+4.2. Main Results 
+
+We first evaluate the performance of DynaPatch under dif-ferent token reduction rates on VBench. By adjusting the 
+
+target token budget (see Section 3.2.3), we steer the model toward a desired token reduction rate and computation cost, while allowing soft deviations since the budget is imposed through a differentiable regularization rather than a hard constraint. This soft formulation provides the router with flexibility to adapt token usage to local content complexity and avoids the instability of enforcing an exact token count. As shown in Table 1, compared to baseline, our proposed DynaPatch provides substantial acceleration while preserv-ing the performance. For instance, at a 30% token reduction rate, DynaPatch attains a Total Score of 83.42 compared to the baseline 83.61, while achieving a 1.5 × speedup. Com-pared to three other approaches, DynaPatch consistently delivers significantly higher scores across all token reduc-tion levels. FlexiDiT schedules patch sizes only across timesteps, which reduces computation but cannot adapt to the spatially varying complexity within a frame. D 2iT relies on entropy-based region assignments derived from static VAE statistics; while effective to some extent, these entropy estimates do not always reflect the generative importance of regions during denoising, resulting in suboptimal fine patch allocation. SPViT skips low-importance tokens by their at-tention scores, but making these token-level decisions inde-35942 Figure 6. Visualization of the generative results given by baseline model and our DynaPatch framework, and the corresponding patchi-fication results. The purple blocks indicate (1 , 2, 2) patch size, the deep blue blocks indicate (2 , 2, 2) patch size, and the orange blocks indicate the (1 , 4, 4) patch size. 
+
+pendently for each frame can lead to inconsistent updates of the same spatial regions across frames, making temporal co-herence difficult to maintain. In contrast, DynaPatch selects patch sizes at a fine spatio-temporal granularity based on learned, content-aware routing, enabling complex regions or moving areas to retain higher resolution while compress-ing redundant content. This adaptivity allows DynaPatch to provide a more favorable balance between performance and speedup than all three baselines. Additionally, we provide an analysis of training stability (Section 9) and a user study (Section 12) in the supplemen-tary material. 
+
+4.3. Visualization 
+
+In Figure 6, we visualize the generative results produced by the baseline model and our DynaPatch framework, along with the corresponding patchification maps. Overall, Dyna-Patch preserves the visual quality of the generated videos, without visual degradation compared with the baseline. In terms of patch selection, DynaPatch reliably identifies se-mantically important foreground regions and assigns them the finest patch size ( (1 , 2, 2) ). Moreover, DynaPatch is able to capture the cross-frame motion. For instance, in the lizard example on the left, the lizard’s head moves up-ward in the final frame, and the purple region correspond-ing to the ( (1 , 2, 2) ) patch size shifts upward accordingly. This demonstrates that DynaPatch not only captures spatial importance but also responds to temporal dynamics across frames. Additional generated videos by DynaPatch are pro-vided in the supplementary material (Section 13). 
+
+4.4. Ablation Study on Attention Map Guidance. 
+
+Table 2 shows the ablation results on attention map guided 
+
+router training. From the table, we can observe that both variants, with and without attention guidance, are able to learn meaningful semantic information and maintain rea-sonable generation quality under token reduction. How-ever, we observe a consistent quality drop when attention                      
+
+> Table 2. Ablation study on attention map guidance router training. Token Reduction Method Total Score ↑Speedup ↑
+> Baseline 83.61 1.0x 20% w/o Attn-guide 82.28 1.3x w/ Attn-guide 83.56 1.3x 30% w/o Attn-guide 82.05 1.5x w/ Attn-guide 83.42 1.5x 40% w/o Attn-guide 80.54 1.8x w/ Attn-guide 82.19 1.8x
+
+guidance is removed, and the gap becomes larger as the re-duction ratio increases. This is because incorporating at-tention map guidance helps the router better align its to-ken selection with the model’s intrinsic importance signals. These results demonstrate that attention guidance provides complementary supervisory signals that further stabilize to-ken selection and improve overall generation quality under pruning. We have another ablation study on the design choice of patch size candidates in the supplementary material (Sec-tion 10). 
+
+# 5. Conclusion 
+
+In this paper, we present DynaPatch, a content-aware dynamic patchification framework that adaptively selects patch sizes for different spatiotemporal regions in diffusion-based video generation. It achieves substantial computa-tional savings without sacrificing visual quality. By jointly optimizing a lightweight patchification router with the dif-fusion model, DynaPatch learns routing decisions that re-flect generative importance. Our approach achieves up to 1.8 × speedup while maintaining strong video fidelity and temporal coherence. The experimental results demon-strate that our proposed fine-grained, end-to-end optimized patchification design offers an effective path toward more efficient and scalable video generation. 35943 References 
+
+[1] Sotiris Anagnostidis, Gregor Bachmann, Yeongmin Kim, Jonas Kohler, Markos Georgopoulos, Artsiom Sanakoyeu, Yuming Du, Albert Pumarola, Ali Thabet, and Edgar Sch¨ onfeld. Flexidit: Your diffusion transformer can easily generate high-quality samples with less compute. In Pro-ceedings of the Computer Vision and Pattern Recognition Conference , pages 28316–28326, 2025. 1, 3, 7 [2] Daniel Bolya and Judy Hoffman. Token merging for fast sta-ble diffusion. In 2023 IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW) , pages 4599–4603. IEEE, 2023. 1 [3] Yupeng Chang, Xu Wang, Jindong Wang, Yuan Wu, Linyi Yang, Kaijie Zhu, Hao Chen, Xiaoyuan Yi, Cunxiang Wang, Yidong Wang, Wei Ye, Yue Zhang, Yi Chang, Philip S. Yu, Qiang Yang, and Xing Xie. A survey on evaluation of large language models. ACM transactions on intelligent systems and technology , 15(3):1–45, 2024. 2 [4] Rohan Choudhury, JungEun Kim, Jinhyung Park, Eunho Yang, L´ aszl´ o A Jeni, and Kris M Kitani. Accelerating vi-sion transformers with adaptive patch sizes. arXiv preprint arXiv:2510.18091 , 2025. 2, 3 [5] Florinel-Alin Croitoru, Vlad Hondru, Radu Tudor Ionescu, and Mubarak Shah. Diffusion models in vision: A survey. 
+
+IEEE transactions on pattern analysis and machine intelli-gence , 45(9):10850–10869, 2023. 2 [6] Kunyu Feng, Yue Ma, Bingyuan Wang, Chenyang Qi, Haozhe Chen, Qifeng Chen, and Zeyu Wang. Dit4edit: Dif-fusion transformer for image editing. In Proceedings of the AAAI Conference on Artificial Intelligence , pages 2969– 2977, 2025. 2 [7] Shanghua Gao, Pan Zhou, Ming-Ming Cheng, and Shuicheng Yan. Masked diffusion transformer is a strong image synthesizer. In Proceedings of the IEEE/CVF interna-tional conference on computer vision , pages 23164–23173, 2023. 2 [8] Kai Han, Yunhe Wang, Hanting Chen, Xinghao Chen, Jianyuan Guo, Zhenhua Liu, Yehui Tang, An Xiao, Chunjing Xu, Yixing Xu, Zhaohui Yang, Yiman Zhang, and Dacheng Tao. A survey on vision transformer. IEEE Transactions on Pattern Analysis and Machine Intelligence , 45(1):87–110, 2023. 2 [9] Jonathan Ho, Ajay Jain, and Pieter Abbeel. Denoising dif-fusion probabilistic models. Advances in neural information processing systems , 33:6840–6851, 2020. 2 [10] Jonathan Ho, Tim Salimans, Alexey Gritsenko, William Chan, Mohammad Norouzi, and David J Fleet. Video dif-fusion models. Advances in neural information processing systems , 35:8633–8646, 2022. 2 [11] Eric Jang, Shixiang Gu, and Ben Poole. Categorical repa-rameterization with gumbel-softmax. In International Con-ference on Learning Representations , 2017. 5 [12] Weinan Jia, Mengqi Huang, Nan Chen, Lei Zhang, and Zhendong Mao. Dˆ 2it: Dynamic diffusion transformer for accurate image generation. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 12860– 12870, 2025. 2, 3, 7, 1 [13] Weijie Kong, Qi Tian, Zijian Zhang, Rox Min, Zuozhuo Dai, Jin Zhou, Jiangfeng Xiong, Xin Li, Bo Wu, Jianwei Zhang, et al. Hunyuanvideo: A systematic framework for large video generative models. arXiv preprint arXiv:2412.03603 , 2024. 1, 2 [14] Zhenglun Kong, Peiyan Dong, Xiaolong Ma, Xin Meng, Wei Niu, Mengshu Sun, Xuan Shen, Geng Yuan, Bin Ren, Hao Tang, et al. Spvit: Enabling faster vision transformers via latency-aware soft token pruning. In European conference on computer vision , pages 620–640. Springer, 2022. 7, 1, 3 [15] Zhenglun Kong, Yize Li, Fanhu Zeng, Lei Xin, Shvat Mes-sica, Xue Lin, Pu Zhao, Manolis Kellis, Hao Tang, and Marinka Zitnik. Token reduction should go beyond effi-ciency in generative models–from vision, language to mul-timodality. arXiv preprint arXiv:2505.18227 , 2025. 1 [16] Sheng Li, Chao Wu, Ao Li, Yanzhi Wang, Xulong Tang, and Geng Yuan. Waxing-and-waning: a generic similarity-based framework for efficient self-supervised learning. In 
+
+The Twelfth International Conference on Learning Represen-tations , 2024. [17] Sheng Li, Qitao Tan, Yue Dai, Zhenglun Kong, Tianyu Wang, Jun Liu, Ao Li, Ninghao Liu, Yufei Ding, Xulong Tang, and Geng Yuan. Mutual effort for efficiency: Asimilarity-based token pruning for vision transformers in self-supervised learning. In The Thirteenth International Conference on Learning Representations , 2025. 1 [18] Youwei Liang, Chongjian GE, Zhan Tong, Yibing Song, Jue Wang, and Pengtao Xie. EVit: Expediting vision transform-ers via token reorganizations. In International Conference on Learning Representations , 2022. 5 [19] Dongyang Liu, Shicheng Li, Yutong Liu, Zhen Li, Kai Wang, Xinyue Li, Qi Qin, Yufei Liu, Yi Xin, Zhongyu Li, et al. Lumina-video: Efficient and flexible video generation with multi-scale next-dit. arXiv preprint arXiv:2502.06782 ,2025. 1, 3 [20] Yifei Liu, Mathias Gehrig, Nico Messikommer, Marco Can-nici, and Davide Scaramuzza. Revisiting token pruning for object detection and instance segmentation. In Proceed-ings of the IEEE/CVF Winter Conference on Applications of Computer Vision , pages 2658–2668, 2024. 7 [21] Zhiyuan Ma, Yuzhu Zhang, Guoli Jia, Liangliang Zhao, Yichao Ma, Mingjie Ma, Gaofeng Liu, Kaiyan Zhang, Ning Ding, Jianjun Li, et al. Efficient diffusion models: A com-prehensive survey from principles to practices. IEEE Trans-actions on Pattern Analysis and Machine Intelligence , 2025. 2[22] William Peebles and Saining Xie. Scalable diffusion models with transformers. In Proceedings of the IEEE/CVF inter-national conference on computer vision , pages 4195–4205, 2023. 1, 2 [23] Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood De-hghan, Osmar R. Zaiane, and Martin Jagersand. U2-net: Going deeper with nested u-structure for salient object de-tection. Pattern Recognition , 106:107404, 2020. 6 [24] Robin Rombach, Andreas Blattmann, Dominik Lorenz, Patrick Esser, and Bj¨ orn Ommer. High-resolution image synthesis with latent diffusion models. In Proceedings of 35944 the IEEE/CVF conference on computer vision and pattern recognition , pages 10684–10695, 2022. 2 [25] Olaf Ronneberger, Philipp Fischer, and Thomas Brox. U-net: Convolutional networks for biomedical image segmen-tation. In International Conference on Medical image com-puting and computer-assisted intervention , pages 234–241. Springer, 2015. 1 [26] Junhong Shen, Kushal Tirumala, Michihiro Yasunaga, Is-han Misra, Luke Zettlemoyer, Lili Yu, and Chunting Zhou. Cat: Content-adaptive image tokenization. arXiv preprint arXiv:2501.03120 , 2025. 1, 3 [27] Jiaming Song, Chenlin Meng, and Stefano Ermon. Denois-ing diffusion implicit models. In International Conference on Learning Representations , 2021. 2 [28] Thomas Unterthiner, Sjoerd Van Steenkiste, Karol Kurach, Raphael Marinier, Marcin Michalski, and Sylvain Gelly. To-wards accurate generative models of video: A new metric & challenges. arXiv preprint arXiv:1812.01717 , 2018. 1 [29] Team Wan, Ang Wang, Baole Ai, Bin Wen, Chaojie Mao, Chen-Wei Xie, Di Chen, Feiwu Yu, Haiming Zhao, Jianx-iao Yang, et al. Wan: Open and advanced large-scale video generative models. arXiv preprint arXiv:2503.20314 , 2025. 7[30] Zhaoqing Wang, Xiaobo Xia, Runnan Chen, Dongdong Yu, Changhu Wang, Mingming Gong, and Tongliang Liu. Lavin-dit: Large vision diffusion transformer. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 20060–20070, 2025. 2 [31] Ling Yang, Zhilong Zhang, Yang Song, Shenda Hong, Run-sheng Xu, Yue Zhao, Wentao Zhang, Bin Cui, and Ming-Hsuan Yang. Diffusion models: A comprehensive survey of methods and applications. ACM computing surveys , 56(4): 1–39, 2023. 2 [32] Zhuoyi Yang, Jiayan Teng, Wendi Zheng, Ming Ding, Shiyu Huang, Jiazheng Xu, Yuanming Yang, Wenyi Hong, Xiao-han Zhang, Guanyu Feng, Da Yin, Yuxuan.Zhang, Weihan Wang, Yean Cheng, Bin Xu, Xiaotao Gu, Yuxiao Dong, and Jie Tang. Cogvideox: Text-to-video diffusion models with an expert transformer. In The Thirteenth International Con-ference on Learning Representations , 2025. 2 [33] Jingfeng Yao, Cheng Wang, Wenyu Liu, and Xinggang Wang. Fasterdit: Towards faster diffusion transformers train-ing without architecture modification. Advances in Neural Information Processing Systems , 37:56166–56189, 2024. 2 35945

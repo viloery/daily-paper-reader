@@ -1,0 +1,38 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-song-evocomp-learning-visual-token-compression-for-multimodal-large-language-models-cvpr-2026-paper/fig-001.webp",
+      "caption": "",
+      "page": 4,
+      "index": 1,
+      "width": 2390,
+      "height": 1980
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-song-evocomp-learning-visual-token-compression-for-multimodal-large-language-models-cvpr-2026-paper/fig-002.webp",
+      "caption": "",
+      "page": 7,
+      "index": 2,
+      "width": 1000,
+      "height": 800
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-song-evocomp-learning-visual-token-compression-for-multimodal-large-language-models-cvpr-2026-paper/fig-003.webp",
+      "caption": "",
+      "page": 7,
+      "index": 3,
+      "width": 1000,
+      "height": 800
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-song-evocomp-learning-visual-token-compression-for-multimodal-large-language-models-cvpr-2026-paper/fig-004.webp",
+      "caption": "",
+      "page": 7,
+      "index": 4,
+      "width": 1000,
+      "height": 800
+    }
+  ]
+}

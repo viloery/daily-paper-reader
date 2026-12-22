@@ -1,0 +1,94 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-29a6f627c72c5aa23c1cfca5/fig-001.webp",
+      "caption": "",
+      "page": 2,
+      "index": 1,
+      "width": 461,
+      "height": 325
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-29a6f627c72c5aa23c1cfca5/fig-002.webp",
+      "caption": "",
+      "page": 2,
+      "index": 2,
+      "width": 473,
+      "height": 381
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-29a6f627c72c5aa23c1cfca5/fig-003.webp",
+      "caption": "",
+      "page": 2,
+      "index": 3,
+      "width": 442,
+      "height": 313
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-29a6f627c72c5aa23c1cfca5/fig-004.webp",
+      "caption": "",
+      "page": 2,
+      "index": 4,
+      "width": 461,
+      "height": 325
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-29a6f627c72c5aa23c1cfca5/fig-005.webp",
+      "caption": "",
+      "page": 2,
+      "index": 5,
+      "width": 473,
+      "height": 382
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-29a6f627c72c5aa23c1cfca5/fig-006.webp",
+      "caption": "",
+      "page": 2,
+      "index": 6,
+      "width": 442,
+      "height": 313
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-29a6f627c72c5aa23c1cfca5/fig-007.webp",
+      "caption": "",
+      "page": 2,
+      "index": 7,
+      "width": 461,
+      "height": 326
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-29a6f627c72c5aa23c1cfca5/fig-008.webp",
+      "caption": "",
+      "page": 2,
+      "index": 8,
+      "width": 473,
+      "height": 382
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-29a6f627c72c5aa23c1cfca5/fig-009.webp",
+      "caption": "",
+      "page": 2,
+      "index": 9,
+      "width": 442,
+      "height": 313
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-29a6f627c72c5aa23c1cfca5/fig-010.webp",
+      "caption": "",
+      "page": 11,
+      "index": 10,
+      "width": 2146,
+      "height": 540
+    },
+    {
+      "url": "assets/figures/eccv-2026-accepted-program/eccv-2026-29a6f627c72c5aa23c1cfca5/fig-011.webp",
+      "caption": "",
+      "page": 11,
+      "index": 11,
+      "width": 2146,
+      "height": 515
+    }
+  ]
+}

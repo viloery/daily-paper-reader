@@ -1,0 +1,46 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tao-omnizip-audio-guided-dynamic-token-compression-for-fast-omnimodal-large-language-cvpr-2026-paper/fig-001.webp",
+      "caption": "",
+      "page": 1,
+      "index": 1,
+      "width": 1256,
+      "height": 1192
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tao-omnizip-audio-guided-dynamic-token-compression-for-fast-omnimodal-large-language-cvpr-2026-paper/fig-002.webp",
+      "caption": "",
+      "page": 1,
+      "index": 2,
+      "width": 1250,
+      "height": 1043
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tao-omnizip-audio-guided-dynamic-token-compression-for-fast-omnimodal-large-language-cvpr-2026-paper/fig-003.webp",
+      "caption": "",
+      "page": 1,
+      "index": 3,
+      "width": 714,
+      "height": 190
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tao-omnizip-audio-guided-dynamic-token-compression-for-fast-omnimodal-large-language-cvpr-2026-paper/fig-004.webp",
+      "caption": "",
+      "page": 2,
+      "index": 4,
+      "width": 3550,
+      "height": 2279
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tao-omnizip-audio-guided-dynamic-token-compression-for-fast-omnimodal-large-language-cvpr-2026-paper/fig-005.webp",
+      "caption": "",
+      "page": 4,
+      "index": 5,
+      "width": 714,
+      "height": 190
+    }
+  ]
+}

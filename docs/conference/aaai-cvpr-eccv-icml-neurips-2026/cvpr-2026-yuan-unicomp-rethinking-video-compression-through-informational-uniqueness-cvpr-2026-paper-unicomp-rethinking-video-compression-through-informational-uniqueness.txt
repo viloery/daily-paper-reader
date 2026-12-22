@@ -1,0 +1,530 @@
+Title: UniComp: Rethinking Video Compression Through Informational Uniqueness
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Yuan_UniComp_Rethinking_Video_Compression_Through_Informational_Uniqueness_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:48:52 GMT
+
+Number of Pages: 10
+
+Markdown Content:
+# UniComp : Rethinking Video Compression Through Informational Uniqueness 
+
+## Chao Yuan 1,2,§, Shimin Chen 1, Minliang Lin 1, Limeng Qiao 1, Guanglu Wan 1, Lin Ma 1,†,§
+
+1 Meituan Inc. 2 Beihang University 
+
+yuanc3666@gmail.com, shiminchen1996@163.com, forest.linma@gmail.com What are the words on cards?        
+
+> The words on the cards visible in the video are "C", "D", and "B". These cards … (40 more words) The words on the cards are "BUD" and "PEPPERMINT TEA". The words on the cards are "BUD". The words on the cards are "C", "D", "U", and "B". These letters are… (12 more words) The words on the cards are
+> “B”,“U”, and “D”. These letters are…(15 more words) The words on the cards are "BUD". The words on the cards are "A", "B", and "C". The words on the cards are "Thank you" and "You\'re the best". The words on the cards are "A", "B", and "C".
+> VisionZip HoliTom UniComp (ours)
+> Retention 15% Retention 10% Retention 5%
+
+Figure 1. Left: Compare UniComp with state-of-the-art methods (VisionZip [38] and HoliTom [24]) on Eagle2.5 [4] model under three retained ratio settings. Input is 32 frames with 256 tokens of each frame. Words in Green means right, and Red means wrong. UniComp could recognize even only retained 5% tokens, although contains wrong words, but the words “PEPPERMINT TEA” on the tea box, which is surprising. Right: Performance compared to SOTA methods, UniComp could even surpass baseline which has not been compressed. 
+
+## Abstract 
+
+Distinct from attention-based compression methods, this paper presents an information uniqueness driven video compression framework , termed UniComp , which aims to maximize the information fidelity of video representations under constrained computational budgets. Starting from the information-theoretic perspective, we formulate the vi-sion compression as an optimization problem that minimizes conditional entropy (reconstruction error) between retained and full tokens. To achieve this, we introduce the notion of 
+
+information uniqueness to measure intrinsic redundancy among tokens to link with reconstruction error. Based on uniqueness, we design three modules— Frame Group Fu-sion , Token Allocation , and Spatial Dynamic Compres-sion —that progressively perform semantic frame grouping, adaptive resource allocation, and fine-grained spatial com-pression. Extensive experiments demonstrate that UniComp 
+
+consistently outperforms existing compression methods in preserving essential visual tokens under limited computa-tional budgets, highlighting the pivotal role of information uniqueness in token compression efficacy. 
+
+† Corresponding author, § During his work at Meituan. Codes: https://github.com/TimeMarker-LLM/UniComp 
+
+## 1. Introduction 
+
+With the rapid advancement of multimodal large models (MLLMs), the computational cost of processing dense video inputs has become a critical bottleneck for scalability and efficiency. Recent works [13, 24, 25, 30, 38] have made no-table progress in modeling feature redundancy and compress-ing spatial-temporal information, offering valuable inspira-tion for efficient video understanding. However, most exist-ing methods primarily rely on attention-based importance scoring. While effective in highlighting salient content, these methods often introduce redundancy across frames and to-kens and tend to overlook fine-grained details. Under aggres-sive compression settings, it toward redundancy saliency can lead to loss of essential information. Furthermore, state-of-the-art methods like FastVid [25] and HoliTom [24] require tuning more than five hyper-parameters, and inner-LLM modification approaches like DyCoke [30] and HoliTom [24] involve altering attention layers—making them difficult to generalize across architectures. In this work, we advocate a new perspective: the essence of video compression lies not in ‘attention’ but in ‘infor-mation uniqueness’. As shown in Fig. 2, we argue that, under constrained computational budgets, the model should prioritize retaining frames and tokens that carry unique and irreplaceable information. Because redundant or overlap-This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 18609 ping representations can be compacted or reconstructed from others. This perspective provides an information-theoretic foundation for understanding compression fidelity. Formally, we model the compression process as mini-mizing the conditional entropy H(X | S ) between selected tokens S and the full token set X , which is equivalent to minimizing reconstruction error. Then, we derive an upper bound linking information uniqueness to reconstruction error , thus establishing a theoretical bridge between unique-ness and information compression. Base on this principle, we propose UniComp , an informa-tion uniqueness-driven video compression framework com-posed of three synergistic modules: ➀ Frame Group Fusion (FGF) - adaptively merges temporally redundant frames based on semantic uniqueness to reduce temporal redun-dancy; ➁ Token Allocation (TA) - allocates token budgets according to global frame uniqueness, dynamically distribut-ing computation toward more informative content; ➂ Spatial Dynamic Compression (SDC) greedily selects and fuses tokens within each frame based on token-level uniqueness, further eliminating local redundancy. Unified under the principle of maximizing information uniqueness, UniComp 
+
+achieves efficient and information-preserving compression across temporal, spatial, and global dimensions. 
+
+UniComp is plug-and-play, requiring only two hyper-parameters, with default settings transferable across different ViTs and LLMs. Unlike inner-LLM modification methods, 
+
+UniComp can be applied to other models with minimal code changes, making it highly generalizable. As shown in Fig. 1, extensive experiments demonstrate that UniComp consis-tently outperforms existing compression paradigms under limited computational budgets. In summary, our key contributions are as follows: • We provide an information-theoretic formulation of infor-mation compression by minimizing conditional entropy, and introduce the notion of information uniqueness to quantify feature redundancy. This establishes a theoretical link between uniqueness and information fidelity. • We propose UniComp , a uniqueness-driven compression framework that integrates temporal fusion, global alloca-tion, and spatial compression under a unified principle-keep unique. • High generalizability with few hyper-parameters and few implementation overhead, enabling plug-and-play deploy-ment across architectures. • State-of-the-art performance on multiple long video un-derstanding benchmarks, consistently achieving superior compression efficiency and semantic fidelity under varying computational budgets. Attention-based Uniqueness-based   
+
+> Q: What are the colors of the three cups from left to right?
+> UniComp: The colors of the three cups from left to right are white, beige, and green.
+> VisionZip: The colors of the three cups are silver, green, and black.
+> redundancy miss info diverse coverage
+> Figure 2. Real visualization on LLaVA-OneVision-7B [15] of differences between attention-based (like VisionZip [38] and HoliTom [24]) and our uniqueness-based token selection. We select top-20 tokens with red rectangles and labeled with orders. Base-line attention-based selection is redundant and misses key content, while ours captures essential information with diverse coverage.
+
+## 2. Related Work 
+
+2.1. Video Large Language Models 
+
+Recent advances in multimodal large language models (MLLMs) [1, 4, 10, 15, 21, 27, 32, 35] have significantly expanded the capabilities of video understanding [6, 20, 22, 28, 31, 34, 40]. Early approaches [3, 7, 11, 12, 15, 17, 37] typically process raw video tokens directly or employ sim-ple pooling strategies, while improving video performance through task transfer from image-based models. Subse-quently, models like LLaVA-Video [43], BT-Adapter [19], and VILA [18] enhance spatio-temporal modeling. More recently, a series of Video LLMs incorporating training-time compression have emerged, including MovieChat [29], LLaMA-VID [16], Chat-UniVi [14], LongVU [26], and Minicpm-v 4.5 [39]. These methods reduce redundancy via techniques such as adaptive pooling, token clustering, or 3D resampling, thereby enabling longer video sequences. However, they typically require fine-tuning and substantial computational resources, which limits the practicality for deployment across diverse architectures. 
+
+2.2. Token Compression in Vision Language Models 
+
+Visual token compression has become an essential strategy for mitigating redundancy in MLLMs. Spatial compression approaches such as ToMe [2] aggregate semantically similar tokens in vision transformers (ViTs) to reduce spatial redun-dancy. Other methods predominantly rely on attention-score analysis; for example, VisionZip [38] and SparseVLM [42] leverage attention scores in ViTs to eliminate spatial re-dundancy. In addition, FastV [5] prunes non-critical vi-sual tokens in shallow layers of LLMs, and PDrop [36] 18610 performs progressive token pruning across multiple stages within LLM. However, they often overlook temporal depen-dencies, thereby limiting effectiveness in video scenarios. Specialized video compression methods address spatio-temporal redundancy. DyCoke [30] merges tokens across frames and reduces KV cache size; PruneVID [13] clusters tokens based on query relevance; FastVID [25] combines temporal segmentation on frame sequences; FrameFusion [9] and Holitom [24] integrates token merging across LLM lay-ers. While effective, many rely on heuristic importance estimation, which may degrade performance under extreme compression. The challenges of maintaining semantic fi-delity under extreme compression and difficulty of transfer-ring model-specific solutions motivate UniComp .
+
+## 3. Methods 
+
+3.1. Information Uniqueness and Optimization Ob-jective 
+
+In contrast to attention-based compression approaches, 
+
+UniComp operates under the principle of information uniqueness . We prioritize retaining frames or tokens with high uniqueness, while redundant ones are merged or re-moved, whose information is largely contained in other frames/tokens and can be inferred or reconstructed from the retained representations. 
+
+Information Uniqueness. We define the pairwise unique-ness between token xi and xj as: 
+
+uij = 1 − x⊤ 
+
+> i
+
+xj
+
+|xi|| xj | (1) where | · | is the Euclidean norm. The uniqueness Ui of token i is then defined as the aver-age uniqueness between xi and all N tokens: 
+
+Ui = 1 − 1
+
+N
+
+> N
+
+X
+
+> j=1
+
+x⊤ 
+
+> i
+
+xj
+
+|xi|| xj | (2) 
+
+Optimization Objective. Our core hypothesis is that, given a compression budget (i.e., retained tokens K), the selected subset S should preserve maximal information from the full token set X = {x1, . . . , x N } and a budget |S| = K,we define the optimization objective:, such that the infor-mation of discarded tokens can be reconstructed or approx-imated from S. Formally, this is equivalent to minimizing the information loss introduced by compression, or, from an information-theoretic perspective, maximizing the infor-mation uniqueness of the retained tokens. We start from the conditional entropy formulation H(X | S) to minimize information loss :
+
+S∗ = arg min  
+
+> S⊂X, |S|=K
+
+H(X | S ) (3) VIT MLP  
+
+> Spatial Dynamic Compression Frame Group Fusion
+> LLM 15 13 212 18 810 31514 11 16 49717 6
+> selected tokens
+> Unique Select Drop Neighbor Fuse
+> Token Allocation
+
+Figure 3. Framework of UniComp . It has three modules: Frame Group Fusion (FGF), Token Allocation (TA), and Spatial Dynamic Compression (SDC). Right part shows retained tokens selection and fusion. Red rectangles are retained token labeled with orders, and we visualize four token (1/2/4/13) fusion with four colors (token with the same color will be fused into the token with red rectangle). 
+
+where H(X | S ) measures the information loss when only 
+
+S is retained. 
+
+From Information Loss to Reconstruction Error. As-suming the token features follow an isotropic Gaussian dis-tribution, minimizing H(X | S ) is equivalent to minimizing the reconstruction error variance. 
+
+H(X | S ) ∝ log det Σ X |S ⇒
+
+arg min H(X | S ) = arg min E(S) (4) where the reconstruction error E(S) is defined as: 
+
+E(S) = X
+
+> j∈X
+
+∥xj − ˆxj ∥2 (5) where ˆxj is the reconstruction of xj using tokens in S.
+
+Uniqueness-Based Upper Bound. We further derive (see 
+
+Supplementary A for the proof) that the reconstruction error admits the following upper bound related to our defined 
+
+uniqueness (Eq. 1): 
+
+E(S) ≤ 2 X
+
+> j∈X
+
+min  
+
+> i∈S
+
+uij (6) This bound explicitly links reconstruction error to uniqueness : if the discarded tokens have high uniqueness, the reconstruction error increases. Therefore, minimizing this upper bound naturally leads to a greedy selection strategy for S based on information uniqueness, which forms the core of UniComp .
+
+3.2. Frame Group Fusion 
+
+Video sequences often contain substantial temporal redun-dancy, as consecutive frames tend to share highly similar 18611 semantics. To preserve video information while reducing redundant temporal information, we perform an adaptive 
+
+Frame Group Fusion (FGF) mechanism guided by frame 
+
+uniqueness , in Fig. 3. This module aims to fuse highly redundant frames into compact representative groups. Given a sequence of video frames embeddings F =
+
+{f1, f 2, . . . , f T } which obtained from the ViT encoder, we first obtain a global frame feature for each frame by average pooling all visual tokens:       
+
+> ˆft=1
+> M
+> MX
+> m=1
+> ft,m ,ft∈Rd(7)
+
+where ft,m denotes the m-th token feature of frame Ft, and 
+
+M is the number of tokens per frame. This is a faster and costless way, and alternatively, using the classify head of ViT to get a global feature is more accurate but slightly slower. Base on the definition of uniqueness (Eq. 1), we then define uniqueness score u(fi, f j ) to measure the semantic difference between frames i and j. Based on this, the video sequence is scanned sequentially to form frame groups. Starting from the first frame f1, we initialize a new group 
+
+G1 = f1. For each subsequent frame ft, if its uniqueness difference from the first representative frame fr (the first frame of the group, e.g. r = 1 for G1) of the current group satisfies u(ft, f r ) < U f (Uf is a hyper-parameter), the frame 
+
+t is considered semantically redundant and merged into the same group. Otherwise, a new semantic segment emerges, and a new group is created as Gk+1 = xt.Each group is then fused into a single representative fea-ture via mean pooling:     
+
+> ˜fk=1
+> |Gk|
+> X
+> ft∈Gk
+> ft(8)
+
+The resulting sequence of representative features ˜F =
+
+{ ˜f1, ˜f2, . . . , ˜fKf } serves as the input for subsequent token allocation and compression modules, where Kf is the num-ber of groups, enabling structured temporal compression with maximal information preservation. This uniqueness-driven grouping strategy adaptively ad-justs the temporal information according to semantic varia-tion: in stable scenes or low-motion regions, multiple frames are merged to suppress redundancy; while in segments with large semantic transitions, grouping becomes finer to retain key dynamic information. 
+
+3.3. Token Allocation 
+
+After obtaining the fused frame representations, we further perform adaptive Token Allocation (TA) according to the global uniqueness of each frame. The intuition is that frames with higher uniqueness (reflecting larger semantic devia-tions from others) should be allocated more visual tokens to preserve critical information , while frames with lower uniqueness receive fewer tokens, since they can get poten-tial information from other frame for compensation since their features are more similar to others. Formally, given the global features obtained in Sec. 3.2 
+
+˜F = ˜f1, ˜f2, . . . , ˜fKf , we first compute the uniqueness of frame t base on Eq. 2:         
+
+> Ut= 1 −1
+> KfKf
+> X
+> s=1
+> ˜f⊤
+> t˜fs
+> |˜ft|| ˜fs|(9)
+
+Then, we normalize frame uniqueness values with the mean. Since uniqueness is related to the sum of frames, the difference between uniqueness values will be greatly reduced as frames increases. Therefore, we scale it based on frames number Kf to amplify the difference. 
+
+Ut = ( Ut − ¯U ) · pKf (10) where ¯U is the mean uniqueness among frames, and the scaling term pKf stabilizes distribution variance across different frame lengths. Finally, a softmax transforms uniqueness scores into a probability distribution, which determines the proportional token allocation Kt for each frame t:     
+
+> Kt=
+> $
+> eUt
+> P
+> s∈[1 ,K f]eUs·TOKEN max
+> %
+> (11)
+
+where TOKEN max denotes the total token budget across the sequence, and Kt represents the number of tokens assigned to the t-th frame. This allocation strategy dynamically adjusts computa-tional focus according to semantic uniqueness: frames that contribute more unique visual content receive richer token representations, while those offering redundant information are compactly represented. 
+
+3.4. Spatial Dynamic Compression 
+
+After determining the token budget for each frame, as de-tailed in Fig. 3, we further perform frame-wise spatial dy-namic compression (SDC) based on uniqueness to eliminate redundancy and preserve the most informative and represen-tative tokens. As discussed in Sec. 3.1, this step corresponds to maximizing the information uniqueness within each frame, thereby realizing the optimization of maximizing informa-tion preservation. 
+
+(1) Token uniqueness. For the t-th frame, according to Eq. (1,2), the token uniqueness of the i-th token is: 
+
+U (t) 
+
+> i
+
+= 1
+
+N
+
+> N
+
+X
+
+> j=1
+
+u(t) 
+
+> ij
+
+(12) where u(t) 
+
+> ij
+
+is the uniqueness graph of frame t, and N is the tokens of a frame (LLaVA-OV [15] is 196, LLaVA-Vid [43] 18612 is 169, and Eagle2.5 [4] is 256). A higher U (t) 
+
+> i
+
+indicates that token x(t) 
+
+> i
+
+is more distinctive and carries more irreplaceable information within the frame. Following [38], we use the last attention layer’s Keys of ViT to calculate the uniqueness, since Keys summarize information contained in each token and have fewer feature dimensions for better representation. 
+
+(2) Retained token selection. As declared in Sec. 3.1, to minimize the information loss is to minimize Eq. 6, which is related to the token uniqueness, so we designed a greedy strategy about uniqueness to achieve it. We sort all tokens by their uniqueness scores in descend-ing order and iteratively select representative tokens. Given a constant uniqueness threshold Uc, if two tokens i, j of frame 
+
+t satisfy u(t) 
+
+> i,j
+
+< U c they are considered redundant, which also means that MLLMs can obtain relevant information from other retained tokens as compensation to reconstruct the entire image content. Meanwhile, Instead of discarding them directly, we perform a neighbor token fusion step: 
+
+x(t) 
+
+> i
+
+← 12
+
+
+
+x(t) 
+
+> i
+
++ 1
+
+|N (t) 
+
+> i
+
+|
+
+X 
+
+> j∈N (t)
+> i
+
+x(t)
+
+> j
+
+
+
+(13) where N (t) 
+
+> i
+
+= {j | u(t) 
+
+> i,j
+
+< U c} denotes the neighborhood of token i filtered with the uniqueness graph. This process can be viewed as a greedy graph redundancy elimination mechanism, where each step compresses a uniqueness clus-ter into a single representative token, effectively reducing token overlap. The overall selection process can be summarized as: 
+
+Algorithm 1 Spatial Dynamic Compression                                                                               
+
+> Require: For frame t, uniqueness matrix u(t)
+> ij , token budget Kt,and constant uniqueness threshold Uc,
+> Ensure: Compressed frame tokens ˜Ft
+> 1: Compute global uniqueness: U(t)
+> i=1
+> N
+> P
+> ju(t)
+> i,j
+> 2: sort idx ←argsort( U(t),desc )
+> 3: Initialize selected ids set St← ∅
+> 4: Initialize Redundant ids set Rt← ∅
+> 5: for each iin sort ids do
+> 6: if i∈ S t∪ R tthen
+> 7: continue
+> 8: end if
+> 9: Add ito St
+> 10: N(t)
+> i← { j|u(t)
+> i,j < U c}
+> 11: Fuse: x(t)
+> i←12(x(t)
+> i+1
+> |N (t)
+> i|
+> P
+> j∈N (t)
+> i
+> x(t)
+> j)
+> 12: Add N(t)
+> ito Rt
+> 13: if |S t| ≥ Ktthen
+> 14: break
+> 15: end if
+> 16: end for
+> 17: ˜Ft←[x(t)
+> i|i∈ S t]
+> 18: return ˜Ft
+
+Considering that this process involves causal loops and 
+
+exhibits extremely high time complexity , we optimized its implementation using matrix-level parallel computation ,reducing the overall computational complexity by nearly 20× without any performance degradation .The order of selected retained tokens here is the original token order, not sorted by the uniqueness order, although their performance differences on benchmarks are minor, as discussed in the experimental section. Furthermore, considering the possibility of Kt exceed-ing the frame token limit and causing waste, we perform a re-allocation of wasted tokens to maximize the utilization of maximum token limit TOKEN max . Specifically, we allo-cate the wasted tokens evenly among frames that haven’t exceeded the limit. Additionally, due to our dynamic token setting, the original model struggles to distinguish the bound-aries of tokens between frames. Therefore, we add a newline token after each frame to isolate inter-frame information. This token is also included in the maximum token limit. 
+
+## 4. Experiments 
+
+4.1. Experiments Settings 
+
+Benchmarks. We evaluate UniComp on four video understanding benchmarks featuring long videos: LongVideoBench [33], EgoSchema [23], MLVU [44], and VideoMME [8]. These benchmarks cover a wide spectrum of video comprehension scenarios, including temporal reasoning, causal understanding, and multi-step event inference. Notably, they contains long videos with varying levels of semantic complexity and temporal dynamics, making them ideal for testing the ability of compression methods to preserve key visual information under limited computational budgets. 
+
+Implementation Details. We evaluate UniComp on LLaVA-OneVision-7B [15], LLaVA-Video-7B [43] and Eagle2.5 [4]. LLaVA-OneVision-7B [15] is a general-purpose video-language model, widely adopted by existing video compres-sion and token selection studies. In contrast, Eagle2.5 [4] rep-resents the state-of-the-art long-video understanding model, capable of processing hundreds of frames as input. This al-lows us to validate UniComp ’s scalability and effectiveness in handling hour-long videos that demand both temporal coherence and information selectivity. All experiments eval-uated with Lmms-Eval [41] on H800 GPUs. UniComp only have two hyper-parameters, and for all experiments, Uf is set to 0.005, Uc is set to 0.2. 
+
+Compared Methods. We conduct a comprehensive com-parison between our proposed UniComp and several strong training-free compression baselines. Specifically, we include six representative approaches widely adopted in recent video-language compression research. FastV [5], which selects key visual tokens during the prefilling stage based on attention 18613 Table 1. Comparison of state-of-the-art video compression methods across benchmarks with long videos . We test under 4 different retained ratios (25%, 20%, 15%, 10%) with 32 frames input on LLava-OneVision-7B model. UniComp consistently achieves the best average performance under various frame-retention ratios. Bold is the best method and underline is the second. Acc. is the ratio to baseline. 
+
+Method Frames/Retain Ratio LongVideoBench EgoSchema MLVU VideoMME Avg. Acc (%) 
+
+Vanilla 32f / 100% 56.3 60.4 64.7 58.4 59.95 100.0 FastV [5] ECCV’24 32f / 25% 56.4 60.4 61.5 56.1 58.60 97.7 Pdrop [36] CVPR’25 32f / 25% 56.7 58.0 - 56.4 - -DyCoke [30] CVPR’25 32f / 25% 49.5 59.9 55.8 57.4 55.65 92.8 VisionZip [38] CVPR’25 32f / 25% 56.5 60.3 64.8 58.2 59.95 100.0 PruneVid [13] ACL’25 32f / 25% 55.7 59.9 - 57.4 - -FastVid [25] NeurIPS’25 32f / 25% 56.3 59.3 64.1 58.0 59.43 99.1 HoliTom [24] NeurIPS’25 32f / 25% 56.7 61.2 64.7 58.6 60.30 100.6 
+
+UniComp 32f / 25% 57.6 61.6 65.0 58.9 60.78 101.4 
+
+VisionZip [38] CVPR’25 32f / 20% 55.2 59.8 64.2 57.9 59.28 98.9 PruneVid [13] ACL’25 32f / 20% 54.7 59.7 - 56.9 - -FastVid [25] NeurIPS’25 32f / 20% 57.1 58.3 63.9 57.9 59.30 98.9 HoliTom [24] NeurIPS’25 32f / 20% 57.1 61.0 63.5 58.6 60.05 100.2 
+
+UniComp 32f / 20% 57.7 61.1 64.4 58.7 60.48 100.9 
+
+VisionZip [38] CVPR’25 32f / 15% 54.4 59.8 63.1 56.1 58.35 97.3 PruneVid [13] ACL’25 32f / 15% 55.4 59.7 - 56.6 - -FastVid [25] NeurIPS’25 32f / 15% 56.2 58.7 63.2 57.7 58.95 98.3 HoliTom [24] NeurIPS’25 32f / 15% 56.4 61.2 62.9 57.3 59.45 99.2 
+
+UniComp 32f / 15% 57.4 60.9 64.3 58.4 60.25 100.5 
+
+VisionZip [38] CVPR’25 32f / 10% 49.3 58.0 59.7 53.4 55.10 91.9 PruneVid [13] ACL’25 32f / 10% 54.5 59.8 62.3 56.0 58.15 97.0 FastVid [25] NeurIPS’25 32f / 10% 56.3 58.3 62.7 57.3 58.65 97.8 HoliTom [24] NeurIPS’25 32f / 10% 56.3 61.2 61.3 56.8 58.90 98.2 
+
+UniComp 32f / 10% 57.6 60.5 63.1 58.0 59.80 99.7 
+
+Table 2. The video compression performance under large number of frames input. Since LLaVA-onevison’s official evaluation limitation is 32 frames (total 32*196=6272 tokens), so we sample 128, 256 and 320 frames and compress them to 32 frames limitation (6272 tokens). 
+
+Method Frames/Retain Ratio Max Tokens LongVideoBench EgoSchema MLVU VideoMME Avg. Acc (%) 
+
+Vanilla 32f / 100% 6272 56.3 60.4 64.7 58.4 59.95 100.0 VisionZip [38] CVPR’25 128f / 25% 6272 57.8 61.1 68.7 59.7 61.83 103.1 FastVid [25] NeurIPS’25 128f / 25% 6272 55.7 59.3 67.4 57.5 59.98 100.0 HoliTom [24] NeurIPS’25 128f / 25% 6272 58.6 61.5 68.1 60.7 62.23 103.8 
+
+UniComp 128f / 25% 6272 59.0 62.4 68.6 59.7 62.43 104.1 
+
+VisionZip [38] CVPR’25 256f / 12.5% 6272 54.7 61.7 68.1 58.4 60.73 101.3 FastVid [25] NeurIPS’25 256f / 12.5% 6272 52.3 57.3 62.6 55.9 57.03 95.1 HoliTom [24] NeurIPS’25 256f / 12.5% 6272 56.2 61.2 69.1 60.0 61.63 102.8 
+
+UniComp 256f / 12.5% 6272 57.4 62.4 69.4 60.5 62.43 104.1 
+
+VisionZip [38] CVPR’25 320f / 10% 6272 53.4 60.7 66.7 57.3 59.53 99.3 FastVid [25] NeurIPS’25 320f / 10% 6272 50.6 55.9 61.4 54.7 55.65 92.8 HoliTom [24] NeurIPS’25 320f / 10% 6272 56.5 61.1 68.2 59.9 61.43 102.5 
+
+UniComp 320f / 10% 6272 58.5 61.2 69.4 60.7 62.45 104.2 
+
+correlations; PDrop [36], which prunes vision tokens within partitioned LLM stages guided by both image and instruction tokens; DyCoke [30], which applies temporal merging prior to LLM input and dynamic KV cache pruning during de-coding; PruneVid [13], which eliminates video redundancy through spatio-temporal token clustering. Moreover, we systematically compare three SOTA methods under differ-ent compression ratios and input frames - VisionZip [38], FastVID [25] and HoliTom [24] - using their official codes and recommended hyper-parameters. 
+
+4.2. Main Results 
+
+Comparisons with State-of-the-Art Methods. As shown in Tab. 1, we compare UniComp with representative video compression methods at frame-retention ratios of 25%, 20%, 15%, and 10%, with accuracy averaged across benchmarks. 
+
+UniComp consistently achieves the highest average accu-racy under all settings. At 25% retention, it reaches 60.78%, outperforming FastV by 2.18 points; at 20%, it achieves 60.48%, exceeding VisionZip by 1.2 points; and at 10% re-tention, it attains 59.80%, surpassing HoliTom by 0.9 points. 18614 Table 3. Comparison under different frame and compression set-tings on LLaVA-Video-7B [43] under LongVideoBench (LVB) and MLVU benchmarks. “OOM” means out-of-memory. UniComp 
+
+consistently outperforms baselines. F/R is Frames/Ratain ratio. 
+
+Method Short Setting Long Setting F/R LVB MLVU F/R LVB MLVU 
+
+VisionZip 64f/10% 52.2 62.7 256f/25% 57.2 70.1 HoliTom 64f/10% 54.8 63.3 256f/25% 57.3 69.8 
+
+UniComp 64f/10% 56.2 65.5 256f/25% 58.8 71.0 
+
+VisionZip 64f/25% 56.3 65.6 320f/20% 56.6 70.2 HoliTom 64f/25% 57.5 66.6 320f/20% OOM OOM 
+
+UniComp 64f/25% 58.0 66.9 320f/20% 57.9 70.3 
+
+Table 4. Ablation study of Frame Group Fusion (FGF) and Spa-tial Dynamic Compression (SDC) with Token Allocation (TA) on multiple benchmarks under 32 and 320 frames setting on LLaVA-OneVision-7B with 20% retained ratio. The baseline of 320-frame is bad since it exceeds the max token limitation, and the compres-sion need to do is understand more frames under a token limitation. 
+
+Method Frame/Retain LVB Ego MLVU VMME 
+
+Vanilla 32f / 100% 56.3 60.4 64.7 58.4 +FGF 32f / 92% 56.8 60.4 64.7 58.8 +FGF+SAC TA 32f / 20% 57.7 61.1 64.4 58.7 Vanilla 320f / 100% 53.3 59.3 61.1 56.5 +FGF 320f / 61% 56.1 58.4 62.6 59 
+
++FGF+SAC TA 320f / 10% 58.5 61.2 69.4 60.7 
+
+Overall, UniComp maintains robust accuracy under extreme compression, enabling fast Video LLM inference without loss of essential visual information. 
+
+Performance Comparison Across Different Backbones. 
+
+On Tab. 3, we compared UniComp with SOTA methods on LLaVA-Video-7B. Additionally, in Supplementary, we present results on Eagle2.5, which is designed for long video understanding and adopts a distinct model architecture. The hyper-parameters of UniComp are shared with all models, which shows the robustness and transferability of UniComp .
+
+Performance Scaling with more frames. To evaluate scal-ability, we increase the input from 32 frames to 320 frames and compress to a maximum of 6,272 tokens, comparing 
+
+UniComp with other methods across multiple benchmarks on LLaVA-OneVision-7B. As shown in Tab. 2, UniComp consistently achieves the highest average accuracy under the same token retention. Compared to the next-best, it achieves 62.4% on EgoSchema at 128-frame input (a 0.9-point improvement), 57.4 on LongVideoBench at 256-frame input (a 1.2-point improve-ment), and 69.4% on MLVU at 320-frame input (also a 1.2 points improvement). At 320-frame input setting, the overall 10% 15% 20% 25% 55 56 57 58 59 60 61    
+
+> Avg. Score
+> Better
+> 100%
+> Retain Ratio
+> LLaVA-OV 7B VisionZip FastVid HoliTom UniComp 32 128 256 320
+> Number of Frames
+> 54 56 58 60 62 64
+> Average Score
+> VisionZip FastVid HoliTom UniComp
+
+Figure 4. Left: comparison with SOTA compression methods under different retained ratios, UniComp outperforms all and even better than full tokens without compression. Right: comparison with SOTA compression methods under different frames (but same token limitation 32 frames × 196 tokens) 
+
+average accuracy is 62.45%, outperforming the next-best method by 1.02%. Compared to the uncompressed baseline, our approach improves average accuracy by 2.5% under the same token budget at the 320-frame input setting. These consistent gains demonstrate the robustness of UniComp for long video in-puts. Furthermore, at equivalent computational efficiency, performance can be further improved by increasing the num-ber of input frames and leveraging compression. 
+
+Parameters Analysis. We further analyze the impact of two key hyper-parameters across four benchmarks, as shown in Fig. 6. The frame-level uniqueness threshold Uf in FGF (left) shows stable performance across a wide range of values, indicating the robustness of our temporal grouping strategy. For the token-level uniqueness threshold Uc in SDC (right), our default setting ( Uc = 0 .2) already achieves strong perfor-mance, while slight tuning can yield additional gains. These results suggest that UniComp effectively balances informa-tion preservation and redundancy reduction. 
+
+4.3. Efficiency Comparison 
+
+Overall Comparison. Fig. 4 (left) illustrates the perfor-mance under different retained ratios. UniComp consis-tently surpasses all SOTA training-free compression meth-ods (FastVid, VisionZip, and HoliTom) and even exceeds the uncompressed full-token baseline. This demonstrates that our uniqueness-driven compression not only preserves but enhances representation efficiency, effectively filtering redundant tokens while retaining highly informative ones. 
+
+Scalability with Frame Length. As shown in Fig. 4 (right), UniComp maintains superior performance as the input length scales up from 32 to 320 frames under the same token limit (32 × 196). Unlike FastVid and VisionZip, whose accuracy rapidly declines due to excessive temporal redun-dancy, UniComp and HoliTom both remain stable, while 
+
+UniComp achieves the best trade-off between temporal cov-erage and token efficiency. 18615 0 200 400 600 800 1000 1200                                       
+
+> UniComp Full Tokens
+> 320 111 107 320 46 913 2.38×
+> 32 Frames
+> 01000 2000 3000 4000 5000 6000
+> UniComp Full Tokens
+> 1251 395 362 1251 182 4645 3.03×
+> 128 Frames
+> 02000 4000 6000 8000 10000 12000 14000
+> UniComp Full Tokens
+> 2490 754 694 2490 364 11988 3.77×
+> 256 Frames
+> 02500 5000 7500 10000 12500 15000 17500 20000
+> UniComp Full Tokens
+> 3111 927 846 3111 455 16716 4.15×
+> 320 Frames
+> Time-To-First-Token (TTFT) breakdown (ms)
+> Vision Tower Other LLM Backbone
+
+Figure 5. Comparison with Vanilla method with full set token on efficiency. UniComp achieves up to 4× faster Time-To-First-Token (TTFT), demonstrating superior efficiency on long videos. 0.002 0.004 0.006 0.008 0.010           
+
+> Uf
+> 56 58 60 62 64
+> Score
+> 0.05 0.10 0.15 0.20 0.25 0.30 0.35 0.40
+> Uc
+> Benchmark
+> LongVideoBench EgoSchema MLVU VideoMME
+
+Figure 6. Hyper-parameters analysis across four benchmarks. Left: 
+
+Analysis of Uf in FGF, it demonstrates the stability of the perfor-mance impact. Right: Analysis of Uc in SDC, even though the current setting of 0.2 has already achieved excellent performance, further improvements can be achieved in these benchmarks through parameter fine-tuning. 
+
+Efficiency Analysis. Fig. 5 compares computational ef-ficiency. UniComp achieves a 4.15× reduction in Time-To-First-Token (TTFT) with full-token inference under 320 frames with 10% retained ratio. UniComp provides a bal-anced gain in both performance and efficiency, making it a practical compression solution. 
+
+4.4. Ablation Study 
+
+Ablation on different modules with different frames We conduct a comprehensive ablation study to evaluate the effec-tiveness of each module in UniComp under both 32-frame and 320-frame settings (Tab. 4). In the 32-frame setting, introducing the Frame Group Fusion (FGF) module already improves performance with an automatic 92% token re-tention ratio. Further integrating Spatial Dynamic Com-pression (SDC) with Token Allocation (TA) — retaining only 20% of the total tokens — yields additional gains on LongVideoBench and EgoSchema, while maintaining strong performance on MLVU and VideoMME. To better show the ability of Frame Group Fusion, we evaluate under large frames input (320-frame) setting, the FGF module removes 39% of redundant frames while sus-taining high performance. While the vanilla model suffers from token overload, UniComp effectively compresses re-
+
+Table 5. Ablation study of different modules (FGF, TA, SDC) under 32-frame setting with 20% retained ratio. ‘first frame’ :only keep the first frame during FGF. ‘Uniform’ : uniform token allocation w/o TA. ‘attn topk’ : keep top-k attention based tokens like VisionZip [38]. ‘unique topk’ : keep top-k uniqueness based tokens. ‘-fusion’ : not fuse neighbor tokens. ‘-ids order’ : tokens input LLM with uniqueness order instead of ids order. 
+
+Method LVB Ego MLVU VMME Baseline (32f) 56.3 60.4 64.7 58.4 
+
+FGF: 
+
+first frame 56.9 60.8 64.2 58.5 
+
+fusion (ours) 57.7 61.1 64.4 58.7 TA: 
+
+Uniform 57.3 60.5 61.4 56.4 
+
+Allocation (ours) 57.7 61.1 64.4 58.7 SDC: 
+
+attn topk 56.4 59.4 64.0 57.4 unique topk 56.7 60.0 64.3 57.3 
+
+SDC (our) 57.7 61.1 64.4 58.7 
+
+- fusion 57.2 60.8 63.9 58.0 - ids order 57.0 61.1 64.7 58.4 
+
+dundant frames and retains semantic information, confirming its scalability to long-video scenarios. 
+
+Ablation on individual module designs. Tab. 5 presents detailed results analyzing each module’s internal design. For FGF, fusing semantically similar frames outperforms using only the first frame, confirming the necessity of temporal fusion. For Token Allocation (TA), our adaptive strategy surpasses uniform allocation, highlighting the benefit of assigning more tokens to semantically unique frames. For Spatial Dynamic Compression (SDC), the first two rows show that uniqueness-guided token selection outperforms attention-based selection. Comparing the third row with the second, our SDC further surpasses simply selecting the top-k tokens. Moreover, variants that disable token fusion or use the selection order without restoring the original token IDs consistently lead to performance drops, highlighting the effectiveness of our full pipeline. 
+
+## 5. Conclusion 
+
+In this work, we proposed a new paradigm for video token compression by prioritizing information uniqueness instead of attention. Grounded in an information-theoretic formula-tion, we developed UniComp, a lightweight framework that efficiently reduces redundancy across temporal and spatial dimensions. UniComp requires only two hyper-parameters and minimal code changes for deployment. Extensive exper-iments demonstrate that UniComp consistently outperforms existing methods, achieving superior semantic fidelity and efficiency, and offering a practical and powerful solution for scaling up multimodal models. 18616 References 
+
+[1] Shuai Bai, Keqin Chen, Xuejing Liu, Jialin Wang, Wenbin Ge, Sibo Song, Kai Dang, Peng Wang, Shijie Wang, Jun Tang, et al. Qwen2. 5-vl technical report. arXiv preprint arXiv:2502.13923 , 2025. 2 [2] Daniel Bolya, Cheng-Yang Fu, Xiaoliang Dai, Peizhao Zhang, Christoph Feichtenhofer, and Judy Hoffman. Token merging: Your vit but faster. arXiv preprint arXiv:2210.09461 , 2022. 2 [3] Guo Chen, Yin-Dong Zheng, Jiahao Wang, Jilan Xu, Yifei Huang, Junting Pan, Yi Wang, Yali Wang, Yu Qiao, Tong Lu, et al. Videollm: Modeling video sequence with large language models. arXiv preprint arXiv:2305.13292 , 2023. 2 [4] Guo Chen, Zhiqi Li, Shihao Wang, Jindong Jiang, Yicheng Liu, Lidong Lu, De-An Huang, Wonmin Byeon, Matthieu Le, Tuomas Rintamaki, et al. Eagle 2.5: Boosting long-context post-training for frontier vision-language models. 
+
+arXiv preprint arXiv:2504.15271 , 2025. 1, 2, 5 [5] Liang Chen, Haozhe Zhao, Tianyu Liu, Shuai Bai, Junyang Lin, Chang Zhou, and Baobao Chang. An image is worth 1/2 tokens after layer 2: Plug-and-play inference acceleration for large vision-language models. In European Conference on Computer Vision , pages 19–35. Springer, 2024. 2, 5, 6 [6] Shimin Chen, Xiaohan Lan, Yitian Yuan, Zequn Jie, and Lin Ma. Timemarker: A versatile video-llm for long and short video understanding with superior temporal localization ability. arXiv preprint arXiv:2411.18211 , 2024. 2 [7] Shimin Chen, Yitian Yuan, Shaoxiang Chen, Zequn Jie, and Lin Ma. Fewer tokens and fewer videos: Extending video understanding abilities in large vision-language models. arXiv preprint arXiv:2406.08024 , 2024. 2 [8] Chaoyou Fu, Yuhan Dai, Yongdong Luo, Lei Li, Shuhuai Ren, Renrui Zhang, Zihan Wang, Chenyu Zhou, Yunhang Shen, Mengdan Zhang, et al. Video-mme: The first-ever comprehensive evaluation benchmark of multi-modal llms in video analysis. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 24108–24118, 2025. 5[9] Tianyu Fu, Tengxuan Liu, Qinghao Han, Guohao Dai, Shen-gen Yan, Huazhong Yang, Xuefei Ning, and Yu Wang. Frame-fusion: Combining similarity and importance for video token reduction on large visual language models. arXiv preprint arXiv:2501.01986 , 2024. 3 [10] Dong Guo, Faming Wu, Feida Zhu, Fuxing Leng, Guang Shi, Haobin Chen, Haoqi Fan, Jian Wang, Jianyu Jiang, Jiawei Wang, et al. Seed1. 5-vl technical report. arXiv preprint arXiv:2505.07062 , 2025. 2 [11] Xingjian He, Sihan Chen, Fan Ma, Zhicheng Huang, Xiaojie Jin, Zikang Liu, Dongmei Fu, Yi Yang, Jing Liu, and Jiashi Feng. Vlab: Enhancing video language pre-training by feature adapting and blending. IEEE Transactions on Multimedia ,27:2168–2180, 2024. 2 [12] Bin Huang, Xin Wang, Hong Chen, Zihan Song, and Wenwu Zhu. Vtimellm: Empower llm to grasp video moments. In 
+
+Proceedings of the IEEE/CVF Conference on Computer Vi-sion and Pattern Recognition , pages 14271–14280, 2024. 2 [13] Xiaohu Huang, Hao Zhou, and Kai Han. Prunevid: Visual token pruning for efficient video large language models. In 
+
+Findings of the Association for Computational Linguistics: ACL 2025 , pages 19959–19973, 2025. 1, 3, 6 [14] Peng Jin, Ryuichi Takanobu, Wancai Zhang, Xiaochun Cao, and Li Yuan. Chat-univi: Unified visual representation em-powers large language models with image and video un-derstanding. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 13700– 13710, 2024. 2 [15] Bo Li, Yuanhan Zhang, Dong Guo, Renrui Zhang, Feng Li, Hao Zhang, Kaichen Zhang, Peiyuan Zhang, Yanwei Li, Zi-wei Liu, et al. Llava-onevision: Easy visual task transfer. 
+
+arXiv preprint arXiv:2408.03326 , 2024. 2, 4, 5 [16] Yanwei Li, Chengyao Wang, and Jiaya Jia. Llama-vid: An im-age is worth 2 tokens in large language models. In European Conference on Computer Vision , 2024. 2 [17] Bin Lin, Yang Ye, Bin Zhu, Jiaxi Cui, Munan Ning, Peng Jin, and Li Yuan. Video-llava: Learning united visual represen-tation by alignment before projection. In Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing , pages 5971–5984, 2024. 2 [18] Ji Lin, Hongxu Yin, Wei Ping, Pavlo Molchanov, Mohammad Shoeybi, and Song Han. Vila: On pre-training for visual language models. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 26689– 26699, 2024. 2 [19] Ruyang Liu, Chen Li, Yixiao Ge, Ying Shan, Thomas H Li, and Ge Li. One for all: Video conversation is feasible without video instruction tuning. arXiv preprint arXiv:2309.15785 ,2023. 2 [20] Xuyang Liu, Yiyu Wang, Junpeng Ma, and Linfeng Zhang. Video compression commander: Plug-and-play inference ac-celeration for video large language models. arXiv preprint arXiv:2505.14454 , 2025. 2 [21] Zhijian Liu, Ligeng Zhu, Baifeng Shi, Zhuoyang Zhang, Yum-ing Lou, Shang Yang, Haocheng Xi, Shiyi Cao, Yuxian Gu, Dacheng Li, Xiuyu Li, Yunhao Fang, Yukang Chen, Cheng-Yu Hsieh, De-An Huang, An-Chieh Cheng, Vishwesh Nath, Jinyi Hu, Sifei Liu, Ranjay Krishna, Daguang Xu, Xiaolong Wang, Pavlo Molchanov, Jan Kautz, Hongxu Yin, Song Han, and Yao Lu. NVILA: Efficient frontier visual language mod-els. In CVPR , 2025. 2 [22] Muhammad Maaz, Hanoona Rasheed, Salman Khan, and Fahad Khan. Video-chatgpt: Towards detailed video un-derstanding via large vision and language models. In Pro-ceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) , pages 12585–12602, 2024. 2 [23] Karttikeya Mangalam, Raiymbek Akshulakov, and Jitendra Malik. Egoschema: A diagnostic benchmark for very long-form video language understanding. Advances in Neural Information Processing Systems , 36:46212–46244, 2023. 5 [24] Kele Shao, Keda Tao, Can Qin, Haoxuan You, Yang Sui, and Huan Wang. Holitom: Holistic token merging for fast video large language models. arXiv preprint arXiv:2505.21334 ,2025. 1, 2, 3, 6 [25] Leqi Shen, Guoqiang Gong, Tao He, Yifeng Zhang, Pengzhang Liu, Sicheng Zhao, and Guiguang Ding. Fastvid: 18617 Dynamic density pruning for fast video large language mod-els. arXiv preprint arXiv:2503.11187 , 2025. 1, 3, 6 [26] Xiaoqian Shen, Yunyang Xiong, Changsheng Zhao, Lemeng Wu, Jun Chen, Chenchen Zhu, Zechun Liu, Fanyi Xiao, Bal-akrishnan Varadarajan, Florian Bordes, et al. Longvu: Spa-tiotemporal adaptive compression for long video-language understanding. arXiv preprint arXiv:2410.17434 , 2024. 2 [27] Yunhang Shen, Chaoyou Fu, Shaoqi Dong, Xiong Wang, Peixian Chen, Mengdan Zhang, Haoyu Cao, Ke Li, Xiawu Zheng, Yan Zhang, et al. Long-vita: Scaling large multi-modal models to 1 million tokens with leading short-context accuray. arXiv:2502.05177 , 2025. 2 [28] Fangxun Shu, Lei Zhang, Hao Jiang, and Cihang Xie. Audio-visual llm for video understanding. In Proceedings of the IEEE/CVF International Conference on Computer Vision ,pages 4246–4255, 2025. 2 [29] Enxin Song, Wenhao Chai, Guanhong Wang, Yucheng Zhang, Haoyang Zhou, Feiyang Wu, Haozhe Chi, Xun Guo, Tian Ye, Yanting Zhang, et al. Moviechat: From dense token to sparse memory for long video understanding. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 18221–18232, 2024. 2 [30] Keda Tao, Can Qin, Haoxuan You, Yang Sui, and Huan Wang. Dycoke: Dynamic compression of tokens for fast video large language models. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 18992–19001, 2025. 1, 3, 6 [31] Kwai Keye Team, Biao Yang, Bin Wen, Changyi Liu, Chen-glong Chu, Chengru Song, Chongling Rao, Chuan Yi, Da Li, Dunju Zang, et al. Kwai keye-vl technical report. arXiv preprint arXiv:2507.01949 , 2025. 2 [32] Meituan LongCat Team, Bairui Wang, Bin Xiao, Bo Zhang, Bolin Rong, Borun Chen, Chang Wan, Chao Zhang, Chen Huang, Chen Chen, et al. Longcat-flash-omni technical report. 
+
+arXiv preprint arXiv:2511.00279 , 2025. 2 [33] Haoning Wu, Dongxu Li, Bei Chen, and Junnan Li. Longvideobench: A benchmark for long-context interleaved video-language understanding. Advances in Neural Informa-tion Processing Systems , 37:28828–28857, 2024. 5 [34] Yongliang Wu, Xinting Hu, Yuyang Sun, Yizhou Zhou, Wenbo Zhu, Fengyun Rao, Bernt Schiele, and Xu Yang. Num-ber it: Temporal grounding videos like flipping manga. In 
+
+Proceedings of the Computer Vision and Pattern Recognition Conference , pages 13754–13765, 2025. 2 [35] LLM Xiaomi, Bingquan Xia, Bowen Shen, Dawei Zhu, Di Zhang, Gang Wang, Hailin Zhang, Huaqiu Liu, Jiebao Xiao, Jinhao Dong, et al. Mimo: Unlocking the reasoning potential of language model–from pretraining to posttraining. arXiv preprint arXiv:2505.07608 , 2025. 2 [36] Long Xing, Qidong Huang, Xiaoyi Dong, Jiajie Lu, Pan Zhang, Yuhang Zang, Yuhang Cao, Conghui He, Jiaqi Wang, Feng Wu, et al. Pyramiddrop: Accelerating your large vision-language models via pyramid visual redundancy reduction. 
+
+arXiv preprint arXiv:2410.17247 , 2024. 2, 6 [37] Antoine Yang, Antoine Miech, Josef Sivic, Ivan Laptev, and Cordelia Schmid. Zero-shot video question answering via frozen bidirectional language models. In NeurIPS , 2022. 2 [38] Senqiao Yang, Yukang Chen, Zhuotao Tian, Chengyao Wang, Jingyao Li, Bei Yu, and Jiaya Jia. Visionzip: Longer is better but not necessary in vision language models. In Proceedings of the Computer Vision and Pattern Recognition Conference ,pages 19792–19802, 2025. 1, 2, 5, 6, 8 [39] Tianyu Yu, Zefan Wang, Chongyi Wang, Fuwei Huang, Wen-shuo Ma, Zhihui He, Tianchi Cai, Weize Chen, Yuxiang Huang, Yuanqian Zhao, et al. Minicpm-v 4.5: Cooking effi-cient mllms via architecture, data, and training recipe. arXiv preprint arXiv:2509.18154 , 2025. 2 [40] Chao Yuan, Yang Yang, Yehui Yang, and Zach Cheng. Date: Dynamic absolute time enhancement for long video under-standing. arXiv preprint arXiv:2509.09263 , 2025. 2 [41] Kaichen Zhang, Bo Li, Peiyuan Zhang, Fanyi Pu, Joshua Adrian Cahyono, Kairui Hu, Shuai Liu, Yuanhan Zhang, Jingkang Yang, Chunyuan Li, et al. Lmms-eval: Real-ity check on the evaluation of large multimodal models. In 
+
+Findings of the Association for Computational Linguistics: NAACL 2025 , pages 881–916, 2025. 5 [42] Yuan Zhang, Chun-Kai Fan, Junpeng Ma, Wenzhao Zheng, Tao Huang, Kuan Cheng, Denis Gudovskiy, Tomoyuki Okuno, Yohei Nakata, Kurt Keutzer, et al. Sparsevlm: Visual token sparsification for efficient vision-language model inference. 
+
+arXiv preprint arXiv:2410.04417 , 2024. 2 [43] Yuanhan Zhang, Jinming Wu, Wei Li, Bo Li, Zejun Ma, Ziwei Liu, and Chunyuan Li. Llava-video: Video instruction tuning with synthetic data. arXiv preprint arXiv:2410.02713 , 2024. 2, 4, 5, 7 [44] Junjie Zhou, Yan Shu, Bo Zhao, Boya Wu, Zhengyang Liang, Shitao Xiao, Minghao Qin, Xi Yang, Yongping Xiong, Bo Zhang, et al. Mlvu: Benchmarking multi-task long video understanding. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 13691– 13701, 2025. 5 18618

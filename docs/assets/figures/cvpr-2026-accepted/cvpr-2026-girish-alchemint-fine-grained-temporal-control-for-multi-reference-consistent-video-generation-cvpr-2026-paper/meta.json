@@ -1,0 +1,150 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-001.webp",
+      "caption": "",
+      "page": 1,
+      "index": 1,
+      "width": 2965,
+      "height": 1998
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-002.webp",
+      "caption": "",
+      "page": 4,
+      "index": 2,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-003.webp",
+      "caption": "",
+      "page": 4,
+      "index": 3,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-004.webp",
+      "caption": "",
+      "page": 4,
+      "index": 4,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-005.webp",
+      "caption": "",
+      "page": 4,
+      "index": 5,
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-006.webp",
+      "caption": "",
+      "page": 4,
+      "index": 6,
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-007.webp",
+      "caption": "",
+      "page": 4,
+      "index": 7,
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-008.webp",
+      "caption": "",
+      "page": 4,
+      "index": 8,
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-009.webp",
+      "caption": "",
+      "page": 6,
+      "index": 9,
+      "width": 1894,
+      "height": 2284
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-010.webp",
+      "caption": "",
+      "page": 8,
+      "index": 10,
+      "width": 2751,
+      "height": 773
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-011.webp",
+      "caption": "",
+      "page": 8,
+      "index": 11,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-012.webp",
+      "caption": "",
+      "page": 8,
+      "index": 12,
+      "width": 341,
+      "height": 512
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-013.webp",
+      "caption": "",
+      "page": 8,
+      "index": 13,
+      "width": 341,
+      "height": 512
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-014.webp",
+      "caption": "",
+      "page": 8,
+      "index": 14,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-015.webp",
+      "caption": "",
+      "page": 8,
+      "index": 15,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-016.webp",
+      "caption": "",
+      "page": 8,
+      "index": 16,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-017.webp",
+      "caption": "",
+      "page": 8,
+      "index": 17,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-girish-alchemint-fine-grained-temporal-control-for-multi-reference-consistent-video-generation-cvpr-2026-paper/fig-018.webp",
+      "caption": "",
+      "page": 8,
+      "index": 18,
+      "width": 512,
+      "height": 288
+    }
+  ]
+}

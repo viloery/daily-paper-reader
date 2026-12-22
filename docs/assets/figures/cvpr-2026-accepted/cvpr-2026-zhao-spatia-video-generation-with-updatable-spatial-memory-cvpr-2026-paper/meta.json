@@ -1,0 +1,358 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-001.webp",
+      "caption": "",
+      "page": 1,
+      "index": 1,
+      "width": 649,
+      "height": 366
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-002.webp",
+      "caption": "",
+      "page": 1,
+      "index": 2,
+      "width": 649,
+      "height": 366
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-003.webp",
+      "caption": "",
+      "page": 1,
+      "index": 3,
+      "width": 690,
+      "height": 389
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-004.webp",
+      "caption": "",
+      "page": 1,
+      "index": 4,
+      "width": 690,
+      "height": 389
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-005.webp",
+      "caption": "",
+      "page": 1,
+      "index": 5,
+      "width": 690,
+      "height": 389
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-006.webp",
+      "caption": "",
+      "page": 1,
+      "index": 6,
+      "width": 690,
+      "height": 389
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-007.webp",
+      "caption": "",
+      "page": 1,
+      "index": 7,
+      "width": 690,
+      "height": 389
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-008.webp",
+      "caption": "",
+      "page": 1,
+      "index": 8,
+      "width": 690,
+      "height": 389
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-009.webp",
+      "caption": "",
+      "page": 1,
+      "index": 9,
+      "width": 690,
+      "height": 389
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-010.webp",
+      "caption": "",
+      "page": 1,
+      "index": 10,
+      "width": 690,
+      "height": 389
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-011.webp",
+      "caption": "",
+      "page": 1,
+      "index": 11,
+      "width": 426,
+      "height": 421
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-012.webp",
+      "caption": "",
+      "page": 1,
+      "index": 12,
+      "width": 692,
+      "height": 390
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-013.webp",
+      "caption": "",
+      "page": 1,
+      "index": 13,
+      "width": 692,
+      "height": 390
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-014.webp",
+      "caption": "",
+      "page": 1,
+      "index": 14,
+      "width": 692,
+      "height": 390
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-015.webp",
+      "caption": "",
+      "page": 1,
+      "index": 15,
+      "width": 619,
+      "height": 349
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-016.webp",
+      "caption": "",
+      "page": 1,
+      "index": 16,
+      "width": 622,
+      "height": 351
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-017.webp",
+      "caption": "",
+      "page": 1,
+      "index": 17,
+      "width": 470,
+      "height": 265
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-018.webp",
+      "caption": "",
+      "page": 1,
+      "index": 18,
+      "width": 649,
+      "height": 366
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-019.webp",
+      "caption": "",
+      "page": 1,
+      "index": 19,
+      "width": 649,
+      "height": 366
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-020.webp",
+      "caption": "",
+      "page": 1,
+      "index": 20,
+      "width": 1206,
+      "height": 945
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-021.webp",
+      "caption": "",
+      "page": 1,
+      "index": 21,
+      "width": 748,
+      "height": 561
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-022.webp",
+      "caption": "",
+      "page": 1,
+      "index": 22,
+      "width": 406,
+      "height": 411
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-023.webp",
+      "caption": "",
+      "page": 1,
+      "index": 23,
+      "width": 690,
+      "height": 389
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-024.webp",
+      "caption": "",
+      "page": 1,
+      "index": 24,
+      "width": 690,
+      "height": 389
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-025.webp",
+      "caption": "",
+      "page": 1,
+      "index": 25,
+      "width": 690,
+      "height": 389
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-026.webp",
+      "caption": "",
+      "page": 1,
+      "index": 26,
+      "width": 690,
+      "height": 389
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-027.webp",
+      "caption": "",
+      "page": 4,
+      "index": 27,
+      "width": 532,
+      "height": 300
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-028.webp",
+      "caption": "",
+      "page": 4,
+      "index": 28,
+      "width": 538,
+      "height": 304
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-029.webp",
+      "caption": "",
+      "page": 4,
+      "index": 29,
+      "width": 465,
+      "height": 303
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-030.webp",
+      "caption": "",
+      "page": 4,
+      "index": 30,
+      "width": 666,
+      "height": 376
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-031.webp",
+      "caption": "",
+      "page": 4,
+      "index": 31,
+      "width": 1248,
+      "height": 704
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-032.webp",
+      "caption": "",
+      "page": 4,
+      "index": 32,
+      "width": 590,
+      "height": 333
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-033.webp",
+      "caption": "",
+      "page": 4,
+      "index": 33,
+      "width": 612,
+      "height": 363
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-034.webp",
+      "caption": "",
+      "page": 4,
+      "index": 34,
+      "width": 538,
+      "height": 303
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-035.webp",
+      "caption": "",
+      "page": 4,
+      "index": 35,
+      "width": 538,
+      "height": 303
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-036.webp",
+      "caption": "",
+      "page": 4,
+      "index": 36,
+      "width": 468,
+      "height": 264
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-037.webp",
+      "caption": "",
+      "page": 4,
+      "index": 37,
+      "width": 612,
+      "height": 354
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-038.webp",
+      "caption": "",
+      "page": 4,
+      "index": 38,
+      "width": 612,
+      "height": 345
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-039.webp",
+      "caption": "",
+      "page": 4,
+      "index": 39,
+      "width": 612,
+      "height": 350
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-040.webp",
+      "caption": "",
+      "page": 4,
+      "index": 40,
+      "width": 612,
+      "height": 348
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-041.webp",
+      "caption": "",
+      "page": 4,
+      "index": 41,
+      "width": 612,
+      "height": 349
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-042.webp",
+      "caption": "",
+      "page": 4,
+      "index": 42,
+      "width": 612,
+      "height": 350
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-043.webp",
+      "caption": "",
+      "page": 6,
+      "index": 43,
+      "width": 495,
+      "height": 388
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhao-spatia-video-generation-with-updatable-spatial-memory-cvpr-2026-paper/fig-044.webp",
+      "caption": "",
+      "page": 6,
+      "index": 44,
+      "width": 406,
+      "height": 410
+    }
+  ]
+}

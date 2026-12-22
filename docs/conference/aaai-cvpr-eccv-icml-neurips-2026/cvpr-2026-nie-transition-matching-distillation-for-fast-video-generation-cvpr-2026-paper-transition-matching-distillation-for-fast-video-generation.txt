@@ -1,0 +1,263 @@
+Title: Transition Matching Distillation for Fast Video Generation
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Nie_Transition_Matching_Distillation_for_Fast_Video_Generation_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:46:43 GMT
+
+Number of Pages: 11
+
+Markdown Content:
+# Transition Matching Distillation for Fast Video Generation 
+
+# Weili Nie !→, Julius Berner !→, Nanye Ma ", Chao Liu !, Saining Xie ", Arash Vahdat !!NVIDIA "NYU →equal contribution   
+
+> Figure 1. Generated examples from TMD. Four frames of 5s 480p videos generated from two text prompts using our TMD method (distilled from Wan2.1 14B T2V) with two different (effective) number of function evaluations (NFE).
+
+# Abstract 
+
+Large video diffusion and flow models have achieved re-markable success in high-quality video generation, but their use in real-time interactive applications remains limited due to their inefficient multi-step sampling process. In this work, we present Transition Matching Distillation (TMD), a novel framework for distilling video diffusion models into efficient few-step generators. The central idea of TMD is to match the multi-step denoising trajectory of a diffusion model with a few-step probability transition process, where each tran-sition is modeled as a lightweight conditional flow. To en-able efficient distillation, we decompose the original diffu-sion backbone into two components: (1) a main backbone, comprising the majority of early layers, that extracts se-mantic representations at each outer transition step; and (2) a flow head, consisting of the last few layers, that lever-ages these representations to perform multiple inner flow updates. Given a pretrained video flow model, we first in-troduce a flow head to the model, and adapt it into a con-ditional flow map. We then apply distribution matching dis-tillation to the student model with flow head rollout in each transition step. Extensive experiments on distilling Wan2.1 1.3B and 14B text-to-video models demonstrate that TMD provides a flexible and strong trade-off between generation speed and visual quality. In particular, TMD outperforms existing distilled models under comparable inference costs in terms of visual fidelity and prompt adherence. 
+
+# 1. Introduction 
+
+Recent progresses in large-scale diffusion models [19, 45] have significantly advanced the frontier of video genera-tion [1, 5, 15, 25, 49, 57]. Open-sourced models (such as This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 4645 HunyuanVideo [25], Wan [49] and Cosmos [1]) and com-mercial text-to-video (T2V) systems (such as Sora, Veo and Kling) demonstrate remarkable capabilities in synthesizing coherent and photorealistic videos from text prompts. De-spite their success, sampling inefficiency remains a cen-tral bottleneck. Standard diffusion models rely on a multi-step denoising process, often requiring hundreds of itera-tive steps, to progressively transform noise into realistic out-puts [25, 49]. This iterative nature leads to high inference latency and computational cost, rendering large diffusion models impractical for interactive applications such as real-time video generation, content editing, or world modeling for agent training. Accelerating diffusion sampling without sacrificing visual quality becomes a key open challenge. A growing body of research has explored diffusion dis-tillation to compress long denoising trajectories into a small number of inference steps. Existing approaches can be broadly categorized into two families: (1) trajectory-based distillation , which includes knowledge distillation [36, 40] and consistency models [16, 17, 35, 46] that directly regress the teacher’s denoising trajectories; and (2) distribution-based distillation , encompassing adversarial [41, 42] and variational score distillation [58, 59, 70] methods that align the student and teacher distributions. These techniques can reduce the sampling process to as few as one or two steps in the image domain. However, extending them to video diffusion models presents unique challenges. Videos ex-hibit high spatiotemporal dimensionality and complex inter-frame dependencies, making it difficult to preserve both global motion coherence and fine-grained spatial details during distillation. Most existing methods treat the diffu-sion network as a monolithic mapping [28, 64, 69], neglect-ing the hierarchical structure and semantic progression in-herent in large video diffusion backbones. To address these limitations, we propose Transition Matching Distillation (TMD) to distill large video diffu-sion models into few-step generators ( e.g. , less than 4 steps; see Figure 1 for an example). Inspired by Transition Match-ing [44], TMD approximates the many-step denoising pro-cess with a compact few-step probability transition pro-cess, where each transition captures the distributional evo-lution of video samples across widely separated noise lev-els, enabling the student to take large transition steps that match the teacher model’s distribution. To model the tran-sition process, we introduce a decoupled architecture for the student model with two components: (1) a main back-bone, comprising the majority of early layers, that extracts high-level semantic representations at each outer transition step; and (2) a flow head, consisting of the final few layers, that conditions on these representations and refines the fine-grained visual details through multiple inner flow updates. This hierarchical decomposition allows the student to share representations from the main backbone with the flow head. The flow head performs a few lightweight inner re-finement steps within each outer transition step, providing a flexible mechanism to balance sampling efficiency and vi-sual fidelity. First, we pretrain the student via trajectory-based distillation for the flow head using an adaption of 
+
+MeanFlow [17]. Then, we formulate distillation as a dis-tribution matching problem between the teacher denoising process and student transition process using an improved version of DMD2 [58]. By unrolling flow head during train-ing, we align the student’s probability transitions with the teacher’s multi-step diffusion distribution, capturing both semantic evolution and fine-grained visual details. We evaluate TMD in distilling Wan2.1 1.3B and 14B T2V models on VBench [22] and a user preference study. Our experiments show TMD consistently outperforms ex-isting distilled methods under comparable inference bud-gets, achieving better visual fidelity and prompt adher-ence. Particularly, our distilled 14B model achieves an over-all score of 84.24 on VBench in near-one-step generation (NFE=1.38). In summary, our main contributions include: • A novel distillation framework for video diffusion : We propose Transition Matching Distillation (TMD), which distills long denoising trajectories into a compact few-step probability transition process. • A decoupled diffusion backbone design : We decom-pose the teacher model into a semantic backbone and a re-current flow head, enabling hierarchical distillation with flexible inner flow refinement. • A two-stage training strategy : (1) transition matching adaption that converts the flow head into a conditional flow map and (2) distribution matching distillation with flow head rollout in each transition step. • Comprehensive empirical validation : We demonstrate the effectiveness of TMD in distilling Wan2.1 1.3B and 14B T2V models, achieving state-of-the-art trade-offs be-tween speed and quality in few-step video generation. 
+
+# 2. Background Transition Matching. Transition matching (TM) [44] is a continuous-state generative model, that can be viewed as a generalization of flow matching to discrete time. It uses the rectified flow schedule 
+
+xt = (1 → t)x + tx1, t ↑ [0 , 1] , (1) interpolating between the data x and a standard normal 
+
+x1 ↓ N (0 , I ). Flow matching approximates the instan-taneous velocity 
+
+v(x, t ) := E[ ˙ xt|x] = E[x1 → x|x], (2) requiring many small time-steps to generate data x from noise x1 [2, 32, 34]. In contrast, TM directly models the probabilistic transition between two states xti to xti→1,4646 Main backbone Flow He ad  
+
+> cxttyssryr
+> Fusion
+> ccxt tysN cys0
+> ysj ysj  1
+
+… …       
+
+> mt mt
+> Fusion Flow He adUnrolling flow he ad for Nsteps (a) Decoupled architecture (b) Tr ansition process with flow he ad rollout
+> Main B ackbone Noise Data
+> t
+
+Figure 2. Overview of our TMD method. (a) Decoupled archi-tecture for TMD student, where the main backbone takes the noisy sample xt, timestep t and text conditioning c as inputs and outputs the main feature mt, and with a simple fusion layer, flow head conditions on mt, c and predicts the less noisy target yr from the more noisy ys (s → r). (b) Top: Transition process maps noise to data with a few transition steps. Bottom: In each step, flow head rollout is performed during both distillation and sampling. We omit the timestep inputs s and r to the flow head for simplicity. where 0 = t0 < t 1 < · · · < t M = 1 is a given time dis-cretization. For every transition the model is learned to pre-dict an auxiliary latent variable y, such that xti→1 is easy to sample ( e.g. , deterministic) given y and xti. For instance, 
+
+Difference Transition Matching (DTM) considers 1
+
+y := x1 → x (3) such that 
+
+xti→1 = xti → (ti → ti→1)y. (4) To predict y given xti, transition matching considers an “in-ner” rectified flow schedule 
+
+ys = (1 → s)y + sy1, s ↑ [0 , 1] , (5) where y1 ↓ N (0 , I ). In practice, at every step xti, the main backbone predicts features and a lightweight head is learned using flow matching to approximate the inner velocity 
+
+v(y, s ; xti) := E[ ˙ ys|y, xti] = E[y1 →(x1 →x)|y, xti] (6) While DTM provided improved performance in image gen-eration, it still needs around 30 transition steps in sampling. 
+
+MeanFlow. To accelerate the sampling of diffusion models, MeanFlow [17] proposes to learn a flow map 
+
+f (ys, s, r ) [4], which maps the point ys at arbitrary time 
+
+s on the PF-ODE trajectory to any preceding point xr for 
+
+r < s . Formally, 
+
+f (ys, s, r ) := ys → ∫ rs v(yω , ω ) d ω (7) where v denotes the instantaneous velocity as in (6). Mean-Flow parameterizes this mapping using the average veloc-   
+
+> 1While TM uses a probabilistic model to predict y, flow matching pre-dicts the conditional expectation of y(Eq. (2)).
+
+ity along the trajectory segment from ys to yr, expressed as f (ys, s, r ) = ys + ( s → r)u(ys, s, r ), where u repre-sents the average velocity. Combining with (7), we have 
+
+(s → r)u(ys, s, r ) = → ∫ rs v(yω , ω ) d ω . This inspires the key insight from MeanFlow, where differentiating both sides w.r.t s obtains the following identity: 
+
+u(ys, s, r ) + ( s → r) dds u(ys, s, r ) = v(ys, s ), (8) where dds u(ys, s, r ) refers to the total derivative. This iden-tity motivates the following practical training objective: 
+
+L(ε) := Es,r, ys
+
+[↔uε(ys, s, r ) → ˆu↔2] (9) with 
+
+ˆu := sg (v(ys, s ) → (s → r) dds uε(ys, s, r )), (10) where sg (·) refers to the stop gradient operator, the instanta-neous velocity v(ys, s ) is approximated by conditional ve-locity y1 → y, and the total derivative dds u(ys, s, r ) can be computed using either forward-mode automatic differentia-tion or a finite-difference approximation [47, 52]. 
+
+DMD. Flow maps like MeanFlow must learn mappings between points along the ODE trajectory, which is diffi-cult to scale to video generation due to high dimensional-ity and large trajectory curvature (see Appendix B). In con-trast, distribution distillation methods such as DMD2 [58] offer more flexibility by matching only the output distribu-tion to that of the teacher or data—using a GAN [18] loss for the latter and a variational score distillation (VSD) [59] loss, i.e., reverse KL divergence, for the former. This can be represented as 
+
+L(ε) = Eti,xti ,t, ˆxt
+
+[w(t)sg (D( ˆ xt, t ))T ˆx], (11) where ˆx = gε(xti, t i) denotes the student output from the noisy input xti, and ti is sampled from a given student time discretization, w is a weighting function, D is the difference between the scores of the student and teacher distributions, 
+
+ˆxt = (1 → t) ˆ x + tx1 is a noisy sample from the forward process in (1) that is passed to score functions. Since we do not have access to the score of the student distribution, a so-called fake score is initialized with the teacher parameters and trained on data from the student us-ing flow matching. Up to a time-dependent weighting, D
+
+equals the difference between the velocities of the teacher and fake score. In practice, both the fake score and GAN discriminator are updated for a given number of iterations in between updates of the student and the discriminator con-sists of a lightweight head operating on intermediate fea-tures of the fake score or teacher. 
+
+# 3. Method 
+
+We introduce our method – Transition Matching Distilla-tion (TMD), including two training stages: (1) transition matching pretraining to initialize a flow head capable of 4647 iteratively refine features extracted from the main back-bone; and (2) distillation with flow head where we intro-duce DMD2-v that advances DMD2 in few-step video gen-eration and apply it with flow head rollout at each transition step. For ease of presentation, we drop additional condi-tioning of the teacher model, such as text conditioning, in our notation. Below, we start with introducing our student architecture before presenting our two-stage training. 
+
+Decoupled architecture. Our method follows the general formulation of transition matching explained in Section 2. Different from TM, we aim to approximate many small de-noising steps of a teacher model with the large transition step of the distilled student. To efficiently predict y in ev-ery transition step ti, we decouple the pretrained teacher architecture into a main backbone mε, that acts as a feature extractor, and a lightweight flow head fε that iteratively pre-dicts y given these features, i.e., 
+
+ysj→1 ↗ fε
+
+(ysj , s j, s j→1; mε(xti, t i)), (12) where 0 = s0 < s 1 < · · · < s N = 1 is a given time discretization for the inner flow; see also Figure 2. While such decoupling has been successfully used for training generative models [27, 44, 50, 61, 67], it requires a careful design to minimally disrupt the pretrained model. Our design considers two key factors: (1) flow head target 
+
+y. We find that the DTM formulation y = x1 → x out-performs other target types, such as the sample prediction 
+
+y = x (see Appendix B). (2) fusion layer . We use a time-conditioned gating mechanism to fuse the main feature mti
+
+and the noisy flow head target ysj , ensuring the student’s initial forward pass matches that of the teacher. See Ap-pendix A for details, where we also provide pseudo-code for our inference in Algorithm 1. 
+
+## 3.1. Stage 1: Transition matching pretraining 
+
+Given the decoupled architecture, we convert the flow head into a flow map for iterative refinement before distillation. Similar to TM, we can directly use a flow matching loss in Eq. (6) to train the flow head to approximate the velocity of the inner flow. However, in theory, this would still re-quire many inner steps to approximate y. Thus, we leverage MeanFlow to obtain a few-step flow head. 
+
+Transition matching MeanFlow. On a high-level, our pretraining algorithm, termed Transition Matching Mean-Flow (TM-MF), uses a MeanFlow objective as in Eq. (9), conditioned on the main feature m = mε(xti, t i); see Al-gorithm 2 for the pseudocode. Specifically, we parametrize the conditional inner flow map using an average velocity as 
+
+fε(ys, s, r ; m) := ys + ( s → r)uε(ys, s, r ; m). (13) Note that we do not detach the main backbone features dur-ing training as this would limit the flexibility needed in pre-training. Naively training the flow head to predict the av-erage velocity uε performs poorly. Our hypothesis is that the flow head’s output should remain close to the pretrained teacher’s output. Since the teacher predicts the velocity of the outer flow in Eq. (2), the flow head should instead pre-dict E[x1 → x | x] to stay aligned with the teacher. From the inner velocity definition in Eq. (5), we obtain 
+
+uε(ys, s, s ; m) ↗ E[y1 → (x1 → x)|y, xt]
+
+Thus, we parametrize the average velocity as 
+
+uε(ys, s, r ; m) := y1 → head ε(ys, s, r ; m), (14) where head ε is the head of our decoupled architecture (ini-tialized from the teacher as outlined in Appendix A). With this parameterization, the head ε output approximates the teacher velocity prediction in the limit of r ↘ s.For improved performance and stability, we follow the original MeanFlow to (1) perform flow matching (more pre-cisely, transition matching in our setting) for a part of the batch, (2) use classifier-free guidance (CFG) (adapting the conditional velocity v(ys, s )), drop the text condition with a certain probability, and (3) use adaptive loss normalization. Since JVP computation in Eq. (10) requires custom imple-mentations to be compatible with large-scale training for video generation ( e.g. , flash attention [12], Fully Sharded Data Parallel (FSDP) [66], or context parallelism [23]), we use a finite-difference approximation of the JVP to make our algorithm agnostic of the underlying architectures and training techniques [47, 52]; see Appendix A for details. Since we do not have direct access to the inner flow ve-locity, we use the conditional velocity v(ys, s ) = y1 → y
+
+in the objective (9). We note that for specific y, one can also derive representations of the inner velocity in terms of the pretrained teacher velocity [20], which we leave for fu-ture work. Finally, we also observed that TM can provide competitive results as a pretraining strategy; see Section 4.3 for an ablation. In particular, TM pretraining can be under-stood as a special case of MeanFlow in Eq. (9) for r = s
+
+when using the conditional velocity. 
+
+## 3.2. Stage 2: Distillation with flow head 
+
+After the TM-MF pretraining, we apply distribution dis-tillation to align the student and teacher distributions. We significantly improve the baseline DMD2 for video models (see Appendix B) and leverage our optimized implementa-tion for our TMD method. 
+
+DMD2-v. DMD2 was originally proposed for distilling image diffusion models. Thus, its design choices may not be optimal in the video domain. We identify three key factors that improve DMD2 for videos (termed DMD2-v), which serve as the default setting for our TMD training: (1) GAN discriminator architecture . We find that using Conv3D layers in the GAN discriminator outperforms other architectures, implying the importance of localized, spatio-4648 temporal features for the GAN loss; (2) Knowledge distilla-tion (KD) warm-up. We find that KD warm-up improves the performance in one-step distillation, however, in multi-step generation, it tends to introduce coarse-grained artifacts that can be hardly fixed by the DMD2 training (see Figure 10 in Appendix). Therefore, we only apply KD warm-up in one-step distillation for DMD-v. (3) Timestep shifting. When we sample a timestep for the outer transition step or for adding noise to generated samples in the VSD loss, we find that applying a shifting function t = ϑt↑ 
+
+> (ϑ→1) t↑+1
+
+with ϑ ≃ 1 to a uniformly sampled t↑ improves the performance and pre-vents mode collapse. 
+
+Flow head rollout. During distillation, we unroll the in-ner flow and treat the resulting architecture as a sample generator gε(xti, t i; y1) at each transition step ti (see Fig-ure 2b). Considering the flow head target y = x1 → x
+
+defined in Eq. (3), the unrolled student output is given by 
+
+gε(xti, t i; y1) := x1 → INNERFLOW (mε(xti, t i)) (15) where ˆy0 ↗ INNERFLOW (mε(xti, t i)) denotes the final prediction of the flow head after N inner refinement steps, following Eq. (12). Applying the VSD loss in Eq. (11) from DMD2-v to the unrolled student output naturally backpropagate gradi-ents through all N inner flow steps. Since the flow head is lightweight, this remains efficient: for instance, if we choose 5 final DiT blocks from a 30-block DiT and unroll 2 steps, it adds less than 17% extra computation in updat-ing the student network’s parameters. In the terminology of DMD2, this can be viewed as “backward simulation” [58] of the inner flow, but without detaching the gradient compu-tation. Distillation with flow head rollout effectively avoids the mismatch between training and inference, and thus im-proves the distillation performance. 
+
+Summary: We provide pseudocode for the student updates for both two stages in Algorithm 2 of Appendix A. 
+
+# 4. Experiments 4.1. Experiment setup Implementation. We use Wan2.1 1.3B and 14B T2V-480p [49] as teacher video diffusion models and distill them to the same-sized student models with a decoupled archi-tecture. All experiments are performed on the latent res-olution of [T, H, W ] = [21 , 60 , 104] , which gets decoded to 81 frames with pixel resolution 480 ⇐ 832 . We use a dataset of 500k text and video pairs, where text prompts are sampled from the VidProM dataset [51] (and extended by Qwen-2.5 [55]) and videos are generated by the Wan2.1 14B T2V model. We defer more implementation details and hyperparameters to Appendix A. 
+
+Evaluation metrics. To evaluate our method and base-lines, we use VBench [22] (where we report total score, Method NFE Overall Quality Semantic score score score                                                                             
+
+> Diffusion models
+> VideoCrafter2 1.4B [7] 50 ↑280.44 82.20 73.42 CogVideoX-2B [57] 50 ↑281.55 82.48 77.81 Seaweed-7B [43] 25 ↑282.15 84.36 73.31 Wan2.1 1.3B [49] 50 ↑284.26 85.30 80.09
+> Distilled models
+> DOLLAR [13] ‡482.57 83.83 77.51 T2V-Turbo-v2 [28] →482.34 83.93 75.97 rCM [69] 484.43 85.38 80.63 DMD2-v484.60 86.03 79.87 APT [29] †281.85 84.39 71.70 rCM [69] 284.09 84.90 80.86
+> DMD2-v284.39 85.65 79.32 DMD2-v384.48 85.71 79.58 TMD-N2H5 (Ours) 2.33 84.68 85.71 80.55 TMD-N4H5 (Ours) 3.00 84.67 85.72 80.47 APT [29] †182.00 84.21 73.15 rCM [69] 182.65 83.60 78.82 DMD2-v183.24 84.28 79.10
+> TMD-N2H5 (Ours) 1.17 83.80 85.07 78.69 TMD-N4H5 (Ours) 1.50 83.79 85.03 78.83
+
+Table 1. VBench results of our method and baselines when distill-ing Wan2.1 1.3B into a few-step generator ( →The teacher model is VideoCrafter2 1.4B [7]; †The teacher model is Seaweed-7B [43]; 
+
+> ‡
+
+The teacher model is a variant of CogVideoX [57]). DMD2-
+
+v denotes our improved version of DMD2 for video generation. “N2H5” (or “N4H5”) means two (or four) denoising steps and five DiT blocks in the flow head. NFE in our method is represented by the effective forward pass of the whole network as in Eq. (16). quality score and semantic score) and a user preference study to assess visual quality and prompt adherence. We consider the effective number of function evaluations (NFE) to be the total number of DiT blocks used during generation divided by L, the number of blocks in the teacher archi-tecture; for the baselines this corresponds to the number of steps M , and for our TMD models, this corresponds to Effective NFE := M (1 + (N →1) HL
+
+), (16) where N is the number of inner flow steps and H is the number of blocks in the flow head. We note that L = 30 for Wan2.1 1.3B and L = 40 for Wan2.1 14B. 
+
+## 4.2. Comparison with existing methods 
+
+Our TMD method is built upon the improved version of DMD2 for video generation (termed DMD2-v). Here, we compare TMD with DMD2-v and existing baselines in dis-tilling video diffusion models. We provide a visual com-parison in Figure 3 and refer to Appendix B for further ex-amples. In Table 1, we show the VBench results of distill-ing Wan2.1 1.3B (or video models with a similar size) into a few-step generator, where we group the distilled models based on the number of student denoising steps M . When 
+
+M = 2 , TMD-N2H5 with effective NFE = 2 .33 (i.e., 2 denoising steps and 5 DiT blocks in flow head) obtains an 4649 Figure 3. Visual comparison. We compare three frames (and zoomed-in regions of interest) of the outputs of TMD and DMD2-v on exemplary prompts for Wan2.1 1.3B ( left ) and Wan2.1 14B ( right ). TMD can improve visual quality at comparable cost to our DMD2-v
+
+baseline. Extended prompts can be found in Appendix A. Method NFE Overall Quality Semantic score score score                                         
+
+> Diffusion models
+> Hunyuan Video 13B [25] 50 ↑283.43 85.07 76.88 Wan2.1 14B [49] 50 ↑286.22 86.67 84.44
+> Distilled models
+> rCM [69] 484.92 85.43 82.88 DMD2-v484.52 85.37 81.11 rCM [69] 285.05 85.57 82.95
+> DMD2-v284.79 85.78 80.83 TMD-N4H5 (Ours) 2.75 84.92 85.54 82.42 rCM [69] 183.02 83.57 80.81 DMD2-v183.69 84.46 80.61 TMD-N4H5 (Ours) 1.38 84.24 84.89 81.65
+
+Table 2. VBench results of our method and baselines when distill-ing Wan2.1 14B into a few-step generator. DMD2-v denotes our improved version of DMD2 for video generation. overall score 84.68 that outperforms all other distilled mod-els, including the strongest baseline rCM with NFE = 4 
+
+(overall score 84.43). When M = 1 , TMD-N2H5 with NFE = 1 .17 also outperforms all other one-step distilla-tion methods with an overall score 83.80, closing the gap from two-step distillation counterparts. With TMD, we can have more fine-grained control over the quality-efficiency tradeoff by allowing for fractional NFEs. In Table 2, we show the VBench results of distilling Wan2.1 14B into a few-step generator. When M = 2,TMD-N4H5 with NFE = 2 .75 does not outperform 2-step baselines (although it outperforms 4-step DMD-v). When 
+
+M = 1 , TMD-N4H5 with NFE = 1 .38 significantly out-performs all other one-step distillation methods with an overall score of 84.24. It improves over one-step rCM by +1.22 while adding only minimal inference cost. In Fig-ure 4, we show TMD improves prompt adherence, support-
+
+Figure 4. Visual comparison. We compare three frames of TMD and DMD2-v on exemplary prompts for Wan2.1 14B. TMD can improve prompt adherence at comparable cost to our DMD2-v
+
+baseline. Extended prompts can be found in Appendix A. ing the numerical improvement. Besides, TMD eliminates the need for the computationally expensive KD warm-up required by one-step DMD2-v.
+
+User preference study. We perform a blinded two-alternative forced choice (2AFC) user preference study comparing TMD-N4H5 with DMD2-v when distilling Wan2.1 14B under two settings: (1) M = 2 (two-step gen-eration) and (2) M = 1 (one-step generation). We ran-domly sample 60 challenging prompts from VBench [22] and generate 5 videos with different seeds for each prompt and model. For each prompt, raters are presented with side-by-side videos from the our model and the baseline (in ran-4650 One-Step ( M = 1 ) Two-Step ( M = 2 )
+
+020 40 60 80 100   
+
+> 51 .863 .263 .371 .9
+> Win Rate (%)
+
+Visual Quality Prompt Alignment Figure 5. User preference study results. Comparison of TMD-N4H5 (ours) against DMD2-v under one-step ( M = 1 ) and two-step ( M = 2 ) distillation regimes. Values indicate the percentage of times users preferred our method over the baseline DMD2-v and the dashed line at 50% represents parity. Discriminator head Overall Quality Semantic score score score Conv3D 83.24 84.28 79.10          
+
+> Conv1D-2D 82.32 83.54 77.44 Attention 82.36 83.32 78.51 w/o GAN 81.63 82.70 77.35
+
+Table 3. Impact of discriminator head design in DMD2-v for one-step distillation of Wan2.1 1.3B. We compare three heads: (1) Conv3D , jointly processing spatio-temporal features; (2) 
+
+Conv1D–2D , separating temporal and spatial convolutions (e.g., [64]); and (3) Attention , flattening features into tokens processed by self-attention (with pooling downsampling). KD warm-up Overall Quality Semantic score score score One-step w/ KD 83.24 84.28 79.10          
+
+> One-step w/o KD 83.06 84.72 76.42 Two-step w/ KD 83.79 84.67 80.28
+> Two-step w/o KD 84.39 85.65 79.32
+
+Table 4. Impact of the KD warm-up, where we distill Wan2.1 1.3B into a one-step or two-step student, respectively. For KD warm-up, we use teacher model to generate 10k noise-data pairs. dom order and with random seed) and asked to perform in-dependent pairwise comparisons for two separate criteria: 
+
+visual quality and prompt alignment . Detailed instructions are provided in Figure 21. As shown in Figure 5, users consistently preferred TMD over DMD2-v in both the one-step and two-step generation settings. The advantage is even more significant for prompt alignment, echoing the qualitative results in Figure 4 and underscoring the role of iterative flow-head refinement in largely improving prompt adherence. 
+
+## 4.3. Ablation studies Three design choices in DMD2-v. Tables 3-5 show the impact of the discriminator head, KD warm-up and timestep shifting in DMD2-v, respectively. In Table 3, we observe Timestep shifting Overall Quality Semantic score score score               
+
+> tdmd w/ shift ( ω= 5 , one-step) 83.24 84.28 79.10
+> tdmd w/o shift (one-step) →83.22 84.29 78.94
+> tstudent w/ shift ( ω= 10 , two-step) 84.39 85.65 79.32
+> tstudent w/o shift (two-step) 83.44 84.96 77.33
+
+Table 5. Impact of the timestep shifting for tdmd that controls the noise level in the DMD loss and tstudent that controls the denoising steps in the multi-step student, where we distill Wan2.1 1.3B into a one-step or two-step student, respectively. →Note that the setting “tdmd w/o shift” leads to the severe mode collapse that VBench scores cannot capture (see Fig. 10 in Appendix). Figure 6. Performance-efficiency tradeoff of TMD. We compare the overall VBench score and effective NFE of TMD, when distill-ing Wan2.1 1.3B with M = 2 for different number of inner steps 
+
+N and flow head layers H against 2- and 3-step DMD2-v. TMD can provide consistent performance gains for increasing NFE. that adding the GAN loss improves the distillation perfor-mance, and Conv3D outperforms the other two discrimi-nator head architectures. In Table 4, the overall score on VBench increases with KD warm-up in one-step DMD2 but decreases with KD warm-up in two-step DMD2. It implies that we better only apply KD warm-up in one-step genera-tion. In Table 5, we observe that applying timestep shifting to tdmd that controls the noise level in the DMD loss and 
+
+tstudent that controls the denoising steps in the multi-step stu-dent improves the distillation performance, respectively. 
+
+Quality-efficiency tradeoff. The number of inner steps 
+
+N and flow head layers H control the computational cost of inner flows. We vary N and H to more comprehen-sively analyze TMD’s performance-efficiency tradeoff. In Figure 6, we observe that the overall VBench score gener-ally improves as the effective NFE increases. This justifies the fine-grained flexibility that our method offers in balanc-ing generation speed and visual quality. 
+
+MeanFlow vs. flow matching. In transition matching pretraining, we replace the MeanFlow objective with the vanilla flow matching objective (TM) to highlight the im-pact of MeanFlow (TM-MF). Table 6 shows that TM-MF consistently achieves better distillation performance than TM, suggesting that TM-MF offers a superior initialization for the second-stage distillation training. 4651 Setting Pretraining Overall Quality Semantic score score score N2H5 TM-MF 84.68 85.71 80.55               
+
+> TM 84.61 85.64 80.46 N4H5 TM-MF 84.67 85.72 80.47
+> TM 84.29 85.45 79.68 Table 6. Impact of the first stage pretraining method on the final performance when we distill Wan2.1 1.3B with M= 2 .Figure 7. Convergence and rollout ablation. We compare the overall VBench score over iterations for the second-stage TMD training with and without flow head rollout. While TMD generally converges within a only few thousand iterations, we observe faster convergence and improved performance when using rollouts.
+
+Flow head rollout in distillation. It is crucial to close the gap between training and inference, by allowing gradients from the distillation objective to backpropagate through the unrolled inner flow trajectory. Figure 7 shows that applying flow head rollout in distillation largely leads to faster training convergence and improved performance. 
+
+# 5. Related works Accelerating diffusion models. Recent efforts to accel-erate diffusion models for few-step generation generally follow two directions: Trajectory matching methods di-rectly learn mappings along the underlying ODE trajec-tory [4, 8, 14, 16, 17, 26, 35, 39, 40, 46, 47, 68], while distri-bution matching methods train a student model to match the teacher’s distribution with fewer steps [37, 41, 42, 54, 58, 59, 70]. In trajectory matching, Progressive Distillation [40] and Shortcut Models [14] gradually reduce sampling steps during training, while Consistency Models [16, 35, 46] di-rectly map intermediate states to clean data. Subsequent works [4, 14, 17, 24, 39] extend this idea to learn map-pings (or flow maps ) between any pair of timesteps. They often face training instability when scaled to larger mod-els or higher resolutions [9, 35, 69]. Distribution matching approaches, in contrast, align the student’s few-step sam-pling distribution with the teacher’s via distributional di-vergence [54, 58, 59]. This provides stable supervision at the distribution level and is less sensitive to the curvature of ODE trajectories, with adversarial objectives further im-proving sample fidelity. As video generation grows in prominence along with its much higher sampling cost, recent works have extended these acceleration techniques to the video domain [13, 29, 64, 69]. Our method advances this line by introducing a decoupled architecture that more effectively leverages the teacher’s learned semantic representations. 
+
+Efficient video generation. Beyond reducing sampling steps, other research aims to enhance the overall efficiency of video diffusion models. Autoregressive–diffusion hy-brids achieve this by training causal models that gener-ate frames sequentially instead of predicting the entire se-quence at once [6, 11, 21, 30, 48, 60, 62]. This design significantly reduces attention complexity per forward pass through shorter temporal contexts. Meanwhile, system-level optimizations such as feature caching and efficient at-tention further reduce sampling cost by reusing intermedi-ate activations [33, 38, 65] or by sparsifying or linearizing the attention operation [10, 53, 56]. These techniques are complementary to ours and can be combined with TMD for even greater video generation efficiency. 
+
+Decoupled backbone. Recent studies have demonstrated the advantages of decoupling diffusion backbones into a feature extractor (encoder) and a head (decoder) [27, 44, 50, 61, 67]. For example, aligning intermediate features with those from pretrained visual encoders improves train-ing convergence and condition adherence [3, 61, 63]. De-coupled Diffusion Transformer (DDT) [50] further acceler-ates sampling by reusing extracted features across denoising steps, though such encoder sharing is not explicitly enforced during training. Transition Matching (TM) [44] explicitly models an inner flow loop for the head via flow match-ing [31]. Our work extends TM in two key aspects: (1) scaling it to large-scale video generation, and (2) distilling pretrained video diffusion models into few-step generators instead of training a multi-step TM model from scratch. 
+
+# 6. Conclusions 
+
+We introduced Transition Matching Distillation (TMD), a novel framework of addressing the significant inference la-tency of large-scale video diffusion models. The core of our method lies in a decoupled student architecture, which sep-arates a main backbone for semantic feature extraction from a lightweight, recurrent flow head for iterative refinement. This design is coupled with a two-stage training strategy involving transition matching pretraining and distribution-based distillation. Our experiments on distilling Wan2.1 models showed that TMD offers fine-grained flexibility in balancing the trade-off between generation speed and video quality. TMD can outperform existing distillation tech-niques, achieving superior visual fidelity and prompt ad-herence at comparable or even reduced computational bud-gets. Future directions include (1) unifying the two training stages into a single-stage pipeline and (2) integrating TMD with system-level optimizations, such as efficient attention or feature caching, to further accelerate video generation. 4652 References 
+
+[1] Niket Agarwal, Arslan Ali, Maciej Bala, Yogesh Balaji, Erik Barker, Tiffany Cai, Prithvijit Chattopadhyay, Yongxin Chen, Yin Cui, Yifan Ding, et al. Cosmos world foun-dation model platform for physical ai. arXiv preprint arXiv:2501.03575 , 2025. 1, 2 [2] Michael Samuel Albergo and Eric Vanden-Eijnden. Build-ing normalizing flows with stochastic interpolants. In The Eleventh International Conference on Learning Representa-tions , 2023. 2 [3] Aritra Bhowmik, Denis Korzhenkov, Cees GM Snoek, Amirhossein Habibian, and Mohsen Ghafoorian. MoAlign: Motion-centric representation alignment for video diffusion models. arXiv preprint arXiv:2510.19022 , 2025. 8 [4] Nicholas M Boffi, Michael S Albergo, and Eric Vanden-Eijnden. Flow map matching. arXiv preprint arXiv:2406.07507 , 2024. 3, 8 [5] Tim Brooks, Bill Peebles, Connor Holmes, Will DePue, Yufei Guo, Li Jing, David Schnurr, Joe Taylor, Troy Luhman, Eric Luhman, Clarence Ng, Ricky Wang, and Aditya Ramesh. Video generation models as world simu-lators, 2024. openai.com/research/video-generation-models-as-world-simulators. 1 [6] Boyuan Chen, Diego Martí Monsó, Yilun Du, Max Sim-chowitz, Russ Tedrake, and Vincent Sitzmann. Diffusion forcing: Next-token prediction meets full-sequence diffu-sion. Advances in Neural Information Processing Systems ,37:24081–24125, 2024. 8 [7] Haoxin Chen, Yong Zhang, Xiaodong Cun, Menghan Xia, Xintao Wang, Chao Weng, and Ying Shan. Videocrafter2: Overcoming data limitations for high-quality video diffusion models, 2024. 5 [8] Hansheng Chen, Kai Zhang, Hao Tan, Leonidas Guibas, Gordon Wetzstein, and Sai Bi. pi-flow: Policy-based few-step generation via imitation distillation, 2025. 8 [9] Junsong Chen, Shuchen Xue, Yuyang Zhao, Jincheng Yu, Sayak Paul, Junyu Chen, Han Cai, Song Han, and Enze Xie. Sana-sprint: One-step diffusion with continuous-time con-sistency distillation. arXiv preprint arXiv:2503.09641 , 2025. 8[10] Junsong Chen, Yuyang Zhao, Jincheng Yu, Ruihang Chu, Junyu Chen, Shuai Yang, Xianbang Wang, Yicheng Pan, Daquan Zhou, Huan Ling, et al. Sana-video: Efficient video generation with block linear diffusion transformer. arXiv preprint arXiv:2509.24695 , 2025. 8 [11] Justin Cui, Jie Wu, Ming Li, Tao Yang, Xiaojie Li, Rui Wang, Andrew Bai, Yuanhao Ban, and Cho-Jui Hsieh. Self-forcing++: Towards minute-scale high-quality video genera-tion. arXiv preprint arXiv:2510.02283 , 2025. 8 [12] Tri Dao, Dan Fu, Stefano Ermon, Atri Rudra, and Christo-pher Ré. Flashattention: Fast and memory-efficient exact attention with io-awareness. Advances in neural information processing systems , 35:16344–16359, 2022. 4 [13] Zihan Ding, Chi Jin, Difan Liu, Haitian Zheng, Krishna Ku-mar Singh, Qiang Zhang, Yan Kang, Zhe Lin, and Yuchen Liu. DOLLAR: Few-step video generation via distilla-tion and latent reward optimization. In Proceedings of the IEEE/CVF International Conference on Computer Vision ,pages 17961–17971, 2025. 5, 8 [14] Kevin Frans, Danijar Hafner, Sergey Levine, and Pieter Abbeel. One step diffusion via shortcut models. arXiv preprint arXiv:2410.12557 , 2024. 8 [15] Yu Gao, Haoyuan Guo, Tuyen Hoang, Weilin Huang, Lu Jiang, Fangyuan Kong, Huixia Li, Jiashi Li, Liang Li, Xi-aojie Li, et al. Seedance 1.0: Exploring the boundaries of video generation models. arXiv preprint arXiv:2506.09113 ,2025. 1 [16] Zhengyang Geng, Ashwini Pokle, William Luo, Justin Lin, and J Zico Kolter. Consistency models made easy. arXiv preprint arXiv:2406.14548 , 2024. 2, 8 [17] Zhengyang Geng, Mingyang Deng, Xingjian Bai, J Zico Kolter, and Kaiming He. Mean flows for one-step genera-tive modeling. arXiv preprint arXiv:2505.13447 , 2025. 2, 3, 8, 12 [18] Ian Goodfellow, Jean Pouget-Abadie, Mehdi Mirza, Bing Xu, David Warde-Farley, Sherjil Ozair, Aaron Courville, and Yoshua Bengio. Generative adversarial networks. Commu-nications of the ACM , 63(11):139–144, 2020. 3 [19] Jonathan Ho, Ajay Jain, and Pieter Abbeel. Denoising dif-fusion probabilistic models. Advances in neural information processing systems , 33:6840–6851, 2020. 1 [20] Peter Holderrieth, Uriel Singer, Tommi Jaakkola, Ricky TQ Chen, Yaron Lipman, and Brian Karrer. GLASS flows: Tran-sition sampling for alignment of flow and diffusion models. 
+
+arXiv preprint arXiv:2509.25170 , 2025. 4 [21] Xun Huang, Zhengqi Li, Guande He, Mingyuan Zhou, and Eli Shechtman. Self forcing: Bridging the train-test gap in autoregressive video diffusion. arXiv preprint arXiv:2506.08009 , 2025. 8, 15 [22] Ziqi Huang, Yinan He, Jiashuo Yu, Fan Zhang, Chenyang Si, Yuming Jiang, Yuanhan Zhang, Tianxing Wu, Qingyang Jin, Nattapol Chanpaisit, Yaohui Wang, Xinyuan Chen, Limin Wang, Dahua Lin, Yu Qiao, and Ziwei Liu. VBench: Com-prehensive benchmark suite for video generative models. In 
+
+Proceedings of the IEEE/CVF Conference on Computer Vi-sion and Pattern Recognition , 2024. 2, 5, 6, 14 [23] Sam Ade Jacobs, Masahiro Tanaka, Chengming Zhang, Min-jia Zhang, Shuaiwen Leon Song, Samyam Rajbhandari, and Yuxiong He. Deepspeed ulysses: System optimizations for enabling training of extreme long sequence transformer models. arXiv preprint arXiv:2309.14509 , 2023. 4 [24] Dongjun Kim, Chieh-Hsin Lai, Wei-Hsiang Liao, Naoki Mu-rata, Yuhta Takida, Toshimitsu Uesaka, Yutong He, Yuki Mitsufuji, and Stefano Ermon. Consistency trajectory mod-els: Learning probability flow ode trajectory of diffusion. 
+
+arXiv preprint arXiv:2310.02279 , 2023. 8 [25] Weijie Kong, Qi Tian, Zijian Zhang, Rox Min, Zuozhuo Dai, Jin Zhou, Jiangfeng Xiong, Xin Li, Bo Wu, Jianwei Zhang, et al. Hunyuanvideo: A systematic framework for large video generative models. arXiv preprint arXiv:2412.03603 , 2024. 1, 2, 6 [26] Sangyun Lee, Yilun Xu, Tomas Geffner, Giulia Fanti, Karsten Kreis, Arash Vahdat, and Weili Nie. Truncated con-sistency models, 2024. 8 4653 [27] Jiachen Lei, Keli Liu, Julius Berner, Haiming Yu, Hongkai Zheng, Jiahong Wu, and Xiangxiang Chu. Advancing end-to-end pixel space generative modeling via self-supervised pre-training. arXiv preprint arXiv:2510.12586 , 2025. 4, 8 [28] Jiachen Li, Qian Long, Jian Zheng, Xiaofeng Gao, Robin-son Piramuthu, Wenhu Chen, and William Yang Wang. T2v-turbo-v2: Enhancing video model post-training through data, reward, and conditional guidance design. In The Thir-teenth International Conference on Learning Representa-tions , 2025. 2, 5 [29] Shanchuan Lin, Xin Xia, Yuxi Ren, Ceyuan Yang, Xuefeng Xiao, and Lu Jiang. Diffusion adversarial post-training for one-step video generation. arXiv preprint arXiv:2501.08316 ,2025. 5, 8 [30] Shanchuan Lin, Ceyuan Yang, Hao He, Jianwen Jiang, Yuxi Ren, Xin Xia, Yang Zhao, Xuefeng Xiao, and Lu Jiang. Autoregressive adversarial post-training for real-time inter-active video generation. arXiv preprint arXiv:2506.09350 ,2025. 8 [31] Yaron Lipman, Ricky TQ Chen, Heli Ben-Hamu, Maximil-ian Nickel, and Matt Le. Flow matching for generative mod-eling. arXiv preprint arXiv:2210.02747 , 2022. 8 [32] Yaron Lipman, Ricky TQ Chen, Heli Ben-Hamu, Maxim-ilian Nickel, and Matthew Le. Flow matching for genera-tive modeling. In The Eleventh International Conference on Learning Representations , 2023. 2 [33] Haozhe Liu, Wentian Zhang, Jinheng Xie, Francesco Fac-cio, Mengmeng Xu, Tao Xiang, Mike Zheng Shou, Juan-Manuel Perez-Rua, and Jürgen Schmidhuber. Faster diffu-sion via temporal attention decomposition. arXiv preprint arXiv:2404.02747 , 2024. 8 [34] Xingchao Liu, Chengyue Gong, et al. Flow straight and fast: Learning to generate and transfer data with rectified flow. In 
+
+The Eleventh International Conference on Learning Repre-sentations , 2023. 2, 15 [35] Cheng Lu and Yang Song. Simplifying, stabilizing and scaling continuous-time consistency models. arXiv preprint arXiv:2410.11081 , 2024. 2, 8 [36] Eric Luhman and Troy Luhman. Knowledge distillation in iterative generative models for improved sampling speed. 
+
+arXiv preprint arXiv:2101.02388 , 2021. 2 [37] Weijian Luo, Zemin Huang, Zhengyang Geng, J Zico Kolter, and Guo-jun Qi. One-step diffusion distillation through score implicit matching. Advances in Neural Information Process-ing Systems , 37:115377–115408, 2024. 8 [38] Xinyin Ma, Gongfan Fang, Michael Bi Mi, and Xinchao Wang. Learning-to-cache: Accelerating diffusion trans-former via layer caching. Advances in Neural Information Processing Systems , 37:133282–133304, 2024. 8 [39] Amirmojtaba Sabour, Sanja Fidler, and Karsten Kreis. Align your flow: Scaling continuous-time flow map distillation. 
+
+arXiv preprint arXiv:2506.14603 , 2025. 8 [40] Tim Salimans and Jonathan Ho. Progressive distillation for fast sampling of diffusion models. arXiv preprint arXiv:2202.00512 , 2022. 2, 8 [41] Axel Sauer, Frederic Boesel, Tim Dockhorn, Andreas Blattmann, Patrick Esser, and Robin Rombach. Fast high-resolution image synthesis with latent adversarial diffusion distillation. In SIGGRAPH Asia 2024 Conference Papers ,pages 1–11, 2024. 2, 8 [42] Axel Sauer, Dominik Lorenz, Andreas Blattmann, and Robin Rombach. Adversarial diffusion distillation. In European Conference on Computer Vision , pages 87–103. Springer, 2024. 2, 8 [43] Team Seawead, Ceyuan Yang, Zhijie Lin, Yang Zhao, Shanchuan Lin, Zhibei Ma, Haoyuan Guo, Hao Chen, Lu Qi, Sen Wang, et al. Seaweed-7b: Cost-effective train-ing of video generation foundation model. arXiv preprint arXiv:2504.08685 , 2025. 5 [44] Neta Shaul, Uriel Singer, Itai Gat, and Yaron Lipman. Tran-sition matching: Scalable and flexible generative modeling. 
+
+arXiv preprint arXiv:2506.23589 , 2025. 2, 4, 8 [45] Yang Song, Jascha Sohl-Dickstein, Diederik P Kingma, Ab-hishek Kumar, Stefano Ermon, and Ben Poole. Score-based generative modeling through stochastic differential equa-tions. arXiv preprint arXiv:2011.13456 , 2020. 1 [46] Yang Song, Prafulla Dhariwal, Mark Chen, and Ilya Sutskever. Consistency models. In International Conference on Machine Learning , pages 32211–32252. PMLR, 2023. 2, 8[47] Peng Sun, Yi Jiang, and Tao Lin. Unified continuous gener-ative models. arXiv preprint arXiv:2505.07447 , 2025. 3, 4, 8[48] Hansi Teng, Hongyu Jia, Lei Sun, Lingzhi Li, Maolin Li, Mingqiu Tang, Shuai Han, Tianning Zhang, WQ Zhang, Weifeng Luo, et al. Magi-1: Autoregressive video genera-tion at scale. arXiv preprint arXiv:2505.13211 , 2025. 8 [49] Team Wan, Ang Wang, Baole Ai, Bin Wen, Chaojie Mao, Chen-Wei Xie, Di Chen, Feiwu Yu, Haiming Zhao, Jianxiao Yang, et al. Wan: Open and advanced large-scale video gen-erative models. arXiv preprint arXiv:2503.20314 , 2025. 1, 2, 5, 6 [50] Shuai Wang, Zhi Tian, Weilin Huang, and Limin Wang. DDT: Decoupled diffusion transformer. arXiv preprint arXiv:2504.05741 , 2025. 4, 8 [51] Wenhao Wang and Yi Yang. Vidprom: A million-scale real prompt-gallery dataset for text-to-video diffusion mod-els. Advances in Neural Information Processing Systems , 37: 65618–65642, 2024. 5 [52] Zidong Wang, Yiyuan Zhang, Xiaoyu Yue, Xiangyu Yue, Yangguang Li, Wanli Ouyang, and Lei Bai. Transition mod-els: Rethinking the generative learning objective. arXiv preprint arXiv:2509.04394 , 2025. 3, 4 [53] Haocheng Xi, Shuo Yang, Yilong Zhao, Chenfeng Xu, Muyang Li, Xiuyu Li, Yujun Lin, Han Cai, Jintao Zhang, Dacheng Li, et al. Sparse videogen: Accelerating video diffusion transformers with spatial-temporal sparsity. arXiv preprint arXiv:2502.01776 , 2025. 8 [54] Yilun Xu, Weili Nie, and Arash Vahdat. One-step diffu-sion models with f -divergence distribution matching. arXiv preprint arXiv:2502.15681 , 2025. 8 [55] An Yang, Baosong Yang, Beichen Zhang, Binyuan Hui, Bo Zheng, Bowen Yu, Chengyuan Li, Dayiheng Liu, Fei Huang, Haoran Wei, et al. Qwen2.5 technical report. arXiv preprint arXiv:2412.15115 , 2024. 5, 15 4654 [56] Shuo Yang, Haocheng Xi, Yilong Zhao, Muyang Li, Jintao Zhang, Han Cai, Yujun Lin, Xiuyu Li, Chenfeng Xu, Kelly Peng, et al. Sparse videogen2: Accelerate video generation with sparse attention via semantic-aware permutation. arXiv preprint arXiv:2505.18875 , 2025. 8 [57] Zhuoyi Yang, Jiayan Teng, Wendi Zheng, Ming Ding, Shiyu Huang, Jiazheng Xu, Yuanming Yang, Wenyi Hong, Xiaohan Zhang, Guanyu Feng, et al. Cogvideox: Text-to-video diffu-sion models with an expert transformer. In The Thirteenth In-ternational Conference on Learning Representations , 2025. 1, 5 [58] Tianwei Yin, Michaël Gharbi, Taesung Park, Richard Zhang, Eli Shechtman, Fredo Durand, and William T Freeman. Im-proved distribution matching distillation for fast image syn-thesis. In NeurIPS , 2024. 2, 3, 5, 8, 14 [59] Tianwei Yin, Michaël Gharbi, Richard Zhang, Eli Shecht-man, Fredo Durand, William T Freeman, and Taesung Park. One-step diffusion with distribution matching distillation. In 
+
+Proceedings of the IEEE/CVF conference on computer vi-sion and pattern recognition , pages 6613–6623, 2024. 2, 3, 8[60] Tianwei Yin, Qiang Zhang, Richard Zhang, William T Free-man, Fredo Durand, Eli Shechtman, and Xun Huang. From slow bidirectional to fast autoregressive video diffusion mod-els. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 22963–22974, 2025. 8 [61] Sihyun Yu, Sangkyung Kwak, Huiwon Jang, Jongheon Jeong, Jonathan Huang, Jinwoo Shin, and Saining Xie. Representation alignment for generation: Training diffu-sion transformers is easier than you think. arXiv preprint arXiv:2410.06940 , 2024. 4, 8 [62] Lvmin Zhang and Maneesh Agrawala. Packing input frame context in next-frame prediction models for video genera-tion. arXiv preprint arXiv:2504.12626 , 2025. 8 [63] Xiangdong Zhang, Jiaqi Liao, Shaofeng Zhang, Fanqing Meng, Xiangpeng Wan, Junchi Yan, and Yu Cheng. Vide-oREPA: Learning physics for video generation through re-lational alignment with foundation models. arXiv preprint arXiv:2505.23656 , 2025. 8 [64] Zhixing Zhang, Yanyu Li, Yushu Wu, yanwu xu, Anil Kag, Ivan Skorokhodov, Willi Menapace, Aliaksandr Siarohin, Junli Cao, Dimitris N. Metaxas, Sergey Tulyakov, and Jian Ren. SF-v: Single forward video generation model. In 
+
+The Thirty-eighth Annual Conference on Neural Information Processing Systems , 2024. 2, 7, 8 [65] Xuanlei Zhao, Xiaolong Jin, Kai Wang, and Yang You. Real-time video generation with pyramid attention broad-cast. arXiv preprint arXiv:2408.12588 , 2024. 8 [66] Yanli Zhao, Andrew Gu, Rohan Varma, Liang Luo, Chien-Chin Huang, Min Xu, Less Wright, Hamid Shojanazeri, Myle Ott, Sam Shleifer, et al. Pytorch fsdp: experi-ences on scaling fully sharded data parallel. arXiv preprint arXiv:2304.11277 , 2023. 4 [67] Boyang Zheng, Nanye Ma, Shengbang Tong, and Saining Xie. Diffusion transformers with representation autoen-coders. arXiv preprint arXiv:2510.11690 , 2025. 4, 8 [68] Hongkai Zheng, Weili Nie, Arash Vahdat, Kamyar Aziz-zadenesheli, and Anima Anandkumar. Fast sampling of dif-fusion models via operator learning. In International con-ference on machine learning , pages 42390–42402. PMLR, 2023. 8 [69] Kaiwen Zheng, Yuji Wang, Qianli Ma, Huayu Chen, Jin-tao Zhang, Yogesh Balaji, Jianfei Chen, Ming-Yu Liu, Jun Zhu, and Qinsheng Zhang. Large scale diffusion distillation via score-regularized continuous-time consistency. arXiv preprint arXiv: 2510.08431 , 2025. 2, 5, 6, 8, 17, 18 [70] Mingyuan Zhou, Huangjie Zheng, Zhendong Wang, Mingzhang Yin, and Hai Huang. Score identity distillation: Exponentially fast distillation of pretrained diffusion models for one-step generation. In Forty-first International Confer-ence on Machine Learning , 2024. 2, 8 4655

@@ -1,0 +1,102 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-wang-earlytom-early-token-compression-completes-fast-video-understanding-cvpr-2026-paper/fig-001.webp",
+      "caption": "",
+      "page": 1,
+      "index": 1,
+      "width": 1024,
+      "height": 729
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-wang-earlytom-early-token-compression-completes-fast-video-understanding-cvpr-2026-paper/fig-002.webp",
+      "caption": "",
+      "page": 1,
+      "index": 2,
+      "width": 502,
+      "height": 376
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-wang-earlytom-early-token-compression-completes-fast-video-understanding-cvpr-2026-paper/fig-003.webp",
+      "caption": "",
+      "page": 1,
+      "index": 3,
+      "width": 503,
+      "height": 374
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-wang-earlytom-early-token-compression-completes-fast-video-understanding-cvpr-2026-paper/fig-004.webp",
+      "caption": "",
+      "page": 1,
+      "index": 4,
+      "width": 503,
+      "height": 376
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-wang-earlytom-early-token-compression-completes-fast-video-understanding-cvpr-2026-paper/fig-005.webp",
+      "caption": "",
+      "page": 1,
+      "index": 5,
+      "width": 2158,
+      "height": 1368
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-wang-earlytom-early-token-compression-completes-fast-video-understanding-cvpr-2026-paper/fig-006.webp",
+      "caption": "",
+      "page": 3,
+      "index": 6,
+      "width": 726,
+      "height": 433
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-wang-earlytom-early-token-compression-completes-fast-video-understanding-cvpr-2026-paper/fig-007.webp",
+      "caption": "",
+      "page": 3,
+      "index": 7,
+      "width": 726,
+      "height": 433
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-wang-earlytom-early-token-compression-completes-fast-video-understanding-cvpr-2026-paper/fig-008.webp",
+      "caption": "",
+      "page": 3,
+      "index": 8,
+      "width": 727,
+      "height": 434
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-wang-earlytom-early-token-compression-completes-fast-video-understanding-cvpr-2026-paper/fig-009.webp",
+      "caption": "",
+      "page": 4,
+      "index": 9,
+      "width": 480,
+      "height": 270
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-wang-earlytom-early-token-compression-completes-fast-video-understanding-cvpr-2026-paper/fig-010.webp",
+      "caption": "",
+      "page": 4,
+      "index": 10,
+      "width": 480,
+      "height": 270
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-wang-earlytom-early-token-compression-completes-fast-video-understanding-cvpr-2026-paper/fig-011.webp",
+      "caption": "",
+      "page": 4,
+      "index": 11,
+      "width": 1370,
+      "height": 620
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-wang-earlytom-early-token-compression-completes-fast-video-understanding-cvpr-2026-paper/fig-012.webp",
+      "caption": "",
+      "page": 4,
+      "index": 12,
+      "width": 823,
+      "height": 297
+    }
+  ]
+}
